@@ -187,7 +187,26 @@ fn show_settings_window(app: &AppHandle) {
     cap = dest / "app/src-tauri/capabilities/default.json"
     k = cap.read_text(encoding="utf-8")
     assert k.count('"core:window:allow-hide"') == 1
-    cap.write_text(k.replace('"core:window:allow-hide"', '"core:window:allow-hide", "core:window:allow-close"'), encoding="utf-8")
+    cap.write_text(k.replace('"core:window:allow-hide"', '"core:window:allow-hide", "core:window:allow-close", "core:window:allow-set-title"'), encoding="utf-8")
+
+    # QP_FPS: 4 s depois de abrir, roda tools/fps.js dentro da janela de configurações (que o
+    # --settings mostra). O script escreve as fases e o resultado no título da janela.
+    fps_js = (Path(__file__).parent / "fps.js").read_text(encoding="utf-8")
+    s = main.read_text(encoding="utf-8")
+    old_fps = '            if args.iter().any(|a| a == "--settings") {'
+    assert s.count(old_fps) == 1
+    s = s.replace(old_fps, '''            if bench_on("QP_FPS") {
+                let handle = app.handle().clone();
+                thread::spawn(move || {
+                    thread::sleep(Duration::from_secs(4));
+                    if let Some(w) = handle.get_webview_window("settings") {
+                        let _ = w.eval(FPS_JS);
+                    }
+                });
+            }
+''' + old_fps)
+    s += "\nconst FPS_JS: &str = r####\"" + fps_js + "\"####;\n"
+    main.write_text(s, encoding="utf-8")
 
 for name, noanim in [("anim", False), ("noanim", True), ("light", True)]:
     d = bench / name

@@ -162,3 +162,25 @@ deram 0,007 e 0,003). Os tempos variam ±150 ms entre rodadas.
   60 s de execução direta e duas medições novas (94 MB, exe + 6) correram normais.
 - Não testei: reabrir o painel pelo ícone com o memlow ligado (volta para NORMAL; precisa clicar
   no ícone da bandeja) nem o caminho do duplo clique.
+
+### Sem GPU fica mais lento?
+
+`tools/measure-gpu.sh`: 10 aberturas do painel em cada modo e 3 rodadas, alternadas, do
+`tools/fps.js` dentro da janela de configurações (6 s rolando 4 px por quadro, ida e volta, e 6 s
+com os botões `.press` fazendo a transição do hover a cada 250 ms). Os quadros vêm do
+`requestAnimationFrame`; a CPU da árvore de processos, de fora, por fase (`tools/measure-fps.ps1`).
+Monitor de 170 Hz.
+
+| | Com GPU | Sem GPU |
+|---|---|---|
+| Painel desenhado, mediana de 10 | 628 ms | 573 ms |
+| Rolando: quadros por segundo | 169,8 a 169,9 | 169,9 |
+| Rolando: quadro mais longo | 7,6 a 11,8 ms | 6,0 a 6,1 ms |
+| Rolando: CPU | 0,64 a 0,66 núcleo | 0,99 a 1,08 núcleo |
+| Botões: quadros por segundo | 169,8 a 170 | 169,9 a 170 |
+| Botões: CPU | 0,22 a 0,27 núcleo | 0,14 a 0,24 núcleo |
+| Parado (pausa de 2 s entre as fases) | 0,04 a 0,07 núcleo | 0,05 a 0,09 núcleo |
+| Painel aberto parado, memória privada | 139 MB | 98 MB |
+
+Nenhum quadro passou de 25 ms em nenhuma rodada. Sem GPU, rolar sem parar custa uns 60% a mais de
+CPU (0,4 núcleo a mais) enquanto rola; abrir o painel e animar os botões não mudou.
