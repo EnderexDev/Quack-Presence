@@ -10,7 +10,9 @@ param(
     [int]$Launches = 3,
     [int]$SettleSeconds = 10,
     [int]$CpuSeconds = 30,
-    [string]$Shots = ""
+    [string]$Shots = "",
+    # Sem janela: abre o app, não espera janela nenhuma e mede o estado parado com tudo escondido
+    [switch]$Hidden
 )
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Definition
@@ -84,6 +86,7 @@ function Get-TreeCpuSeconds([int]$id) {
 
 $before = [W]::GetForegroundWindow()
 $runs = @()
+if ($Hidden) { $Launches = 0; $runs += [pscustomobject]@{ Process = (Start-App); Hwnd = [IntPtr]::Zero; Shown = $null; Painted = $null } }
 for ($i = 1; $i -le $Launches; $i++) {
     $m = Measure-Launch
     $runs += $m
@@ -110,8 +113,8 @@ $shot = Join-Path $Shots "$Name.png"
 $h = Get-MainWindow $id
 if ($h -ne [IntPtr]::Zero) { [void](Save-WindowShot $h $shot -Screen) }
 
-$shown = @($runs | ForEach-Object { $_.Shown }) | Sort-Object
-$painted = @($runs | ForEach-Object { $_.Painted }) | Sort-Object
+$shown = @(@($runs | ForEach-Object { $_.Shown }) | Sort-Object)
+$painted = @(@($runs | ForEach-Object { $_.Painted }) | Sort-Object)
 Stop-Tree $id
 
 [pscustomobject]@{

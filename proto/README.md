@@ -36,7 +36,7 @@ Gerenciador de Tarefas mostra a memória privada residente (93 MB).
 - **Tauri**: o app instalado só foi lido (`tools/measure-installed.ps1`, processos e tamanho do
   exe; nada aberto nem fechado). Para a janela aberta e o tempo de abertura, `tools/tauri-bench.py`
   exporta o HEAD (o código do 1.1.4) para `tauri-bench/` (fora do git) com duas mudanças só de
-  bancada: com `QP_BENCH=1` o painel abre ao iniciar no canto de baixo à direita e não se esconde
+  bancada: com `QP_BENCH=open` o painel abre ao iniciar no canto de baixo à direita e não se esconde
   ao perder o foco. A variante sem animação acrescenta `animation: none !important` ao
   `style.css`; a branch perf/idle-cpu ainda não compilava quando medi. O exe roda com `--dir`
   numa pasta com o `config.json` e um `presence.status.json` falso (o card do teste de
@@ -115,3 +115,50 @@ mais para portar e para distribuir.
 - `results.jsonl`, `results-installed.jsonl`: os números da tabela; `results-round1.jsonl`: uma
   rodada anterior, antes de corrigir a posição das janelas (mesma ordem de grandeza).
 - `shots/`: as capturas de cada caso.
+
+## Depois: três ideias para o Tauri gastar menos memória
+
+Decidido depois desta comparação: fica o Tauri, otimizado. Medi três mudanças sobre o Tauri sem
+animação, cada uma sozinha e as três juntas, numa variante "light" da bancada
+(`tools/tauri-bench.py`, ligadas por variável de ambiente; `tools/measure-light.sh` roda a matriz).
+
+- **lazy** (`QP_LAZY`): a janela de configurações tem `"create": false` no `tauri.conf.json`, nasce
+  no clique (numa thread, porque criar um WebView num comando síncrono trava no Windows) e é
+  destruída ao fechar, inclusive pelo Cancelar e pelo Esc (`close()` em vez de `hide()`, com a
+  permissão `core:window:allow-close`).
+- **memlow** (`QP_MEMLOW`): `ICoreWebView2_19::SetMemoryUsageTargetLevel(LOW)` em toda janela
+  escondida, `NORMAL` ao mostrar.
+- **gpu**: `--disable-gpu` nos argumentos do WebView2 (no app, `additionalBrowserArgs` da janela,
+  junto com os `--disable-features` que o Tauri já passa).
+
+| Painel escondido (o dia a dia) | Memória privada | Commit privado | Processos |
+|---|---|---|---|
+| Tauri sem animação | 138 MB | 226 MB | exe + 7 |
+| lazy | 94 MB | 166 MB | exe + 6 |
+| memlow | 29 MB | 257 MB | exe + 7 |
+| gpu | 100 MB | 148 MB | exe + 7 |
+| **as três** | **22 MB** | **108 MB** | exe + 6 |
+
+| Painel aberto | Memória privada | Commit privado | Até desenhar |
+|---|---|---|---|
+| Tauri sem animação | 141 MB | 232 MB | 513 ms |
+| lazy | 95 MB | 166 MB | 568 ms |
+| memlow | 136 MB | 227 MB | 650 ms |
+| gpu | 96 a 103 MB | 144 a 152 MB | 568 a 830 ms |
+| **as três** | **70 MB** | **108 MB** | 611 ms |
+
+CPU parado ficou entre 0 e 0,008 núcleo em todas (uma medição de gpu deu 0,036 e duas repetições
+deram 0,007 e 0,003). Os tempos variam ±150 ms entre rodadas.
+
+- O memlow não libera memória: tira as páginas do conjunto residente (a coluna do Gerenciador de
+  Tarefas cai) e o commit fica igual ou sobe. A memória volta do arquivo de paginação quando a
+  janela reabre.
+- Desligar a GPU não mudou nenhum pixel do painel (`shots/light-compare.png`; as diferenças estão
+  só nos cantos transparentes) nem das configurações (`shots/light-settings.png`).
+- Teste de função (`tools/test-lazy-settings.ps1`, com as três ligadas): o `--settings`, que passa
+  pelo mesmo `show_settings_window` do botão, cria a janela em 0,6 s e ela aparece completa; o Esc
+  a destrói e o processo dela sai (8 para 7), com o app ainda rodando.
+- Na matriz, a medição lazy com o painel escondido terminou com o app fechado. Não se repetiu:
+  60 s de execução direta e duas medições novas (94 MB, exe + 6) correram normais.
+- Não testei: reabrir o painel pelo ícone com o memlow ligado (volta para NORMAL; precisa clicar
+  no ícone da bandeja) nem o caminho do duplo clique.
