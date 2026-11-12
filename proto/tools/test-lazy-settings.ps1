@@ -25,8 +25,9 @@ $before = @(Get-Tree $p.Id).Count
 "processos com a janela aberta: $before"
 
 [void][W]::SetForegroundWindow($h); Start-Sleep -Milliseconds 300
+$fg = [W]::GetForegroundWindow()
 [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
 Start-Sleep -Seconds 4
 $after = @(Get-Tree $p.Id).Count
-"depois do Esc: janela existe=$([T.U]::IsWindow($h)), processos $after, app vivo=$(-not $p.HasExited)"
+"depois do Esc: janela existe=$([T.U]::IsWindow($h)), visível=$([W]::IsWindowVisible($h)), processos $after, app vivo=$(-not $p.HasExited), primeiro plano antes do Esc=$($fg -eq $h)"
 $ids = @(Get-Tree $p.Id | ForEach-Object { $_.ProcessId }); foreach ($i in $ids) { Stop-Process -Id $i -Force -ErrorAction SilentlyContinue }
