@@ -1,0 +1,346 @@
+// A janela da bandeja (app/ui/tray.html + style.css) em Slint. Medidas e cores copiadas do CSS.
+// Sem animações: a comparação de CPU é contra a versão sem o pulso da bolinha.
+import "../../fonts/Archivo-Regular.ttf";
+import "../../fonts/Archivo-SemiBold.ttf";
+import "../../fonts/Archivo-Bold.ttf";
+import "../../fonts/Fredoka-Bold.ttf";
+import "../../fonts/JetBrainsMono-SemiBold.ttf";
+
+global C {
+    out property <color> ink-950: #0d0b08;
+    out property <color> ink-900: #14100b;
+    out property <color> ink-800: #1d170f;
+    out property <color> ink-700: #2a2219;
+    out property <color> ink-500: #6e6458;
+    out property <color> ink-400: #9a8f80;
+    out property <color> ink-300: #ada294;
+    out property <color> ink-200: #f3e9d8;
+    out property <color> ink-100: #fff7e6;
+    out property <color> line: #0a0806;
+    out property <color> shade: #050403;
+    out property <color> brand-300: #ffe27a;
+    out property <color> brand-400: #ffd41f;
+    out property <color> brand-500: #ffc20a;
+    out property <color> live: #4ade80;
+    out property <color> busy: #f23f43;
+}
+
+// .chunk: contorno quase preto e sombra dura de 6 px
+component Chunk inherits Rectangle {
+    in property <color> shadow: C.shade;
+    border-width: 3px;
+    border-color: C.line;
+    drop-shadow-offset-y: 6px;
+    drop-shadow-blur: 0px;
+    drop-shadow-color: shadow;
+}
+
+component Toggle inherits Rectangle {
+    in property <bool> on;
+    callback clicked;
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    border-width: 3px;
+    border-color: C.line;
+    background: on ? C.brand-400 : C.ink-700;
+    accessible-role: switch;
+    accessible-checked: on;
+    accessible-checkable: true;
+    accessible-action-default => { clicked(); }
+    Rectangle {
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        // as coordenadas do Slint contam a borda de 3 px; o CSS conta de dentro dela
+        y: 3px + 2px;
+        x: on ? parent.width - 3px - 2px - 12px : 3px + 2px;
+        background: on ? C.line : C.ink-400;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Btn inherits Chunk {
+    in property <string> text;
+    in property <bool> yellow;
+    in property <bool> mono;
+    callback clicked;
+    border-radius: 10px;
+    height: 32px;
+    shadow: yellow ? C.line : C.shade;
+    background: yellow ? @linear-gradient(180deg, C.brand-300 0%, C.brand-500 100%) : (ta.has-hover ? C.ink-800 : C.ink-900);
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { clicked(); }
+    Text {
+        text: root.text;
+        font-family: mono ? "JetBrains Mono" : "Archivo";
+        font-size: mono ? 11px : 10.5px;
+        font-weight: mono ? 600 : 700;
+        letter-spacing: mono ? 0 : 10.5px * 0.14;
+        color: yellow ? C.line : (ta.has-hover ? C.brand-400 : C.ink-200);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Tray inherits Window {
+    in property <string> app;
+    in property <string> nivel;
+    in property <string> estado;
+    in property <string> tipo;
+    in property <string> linha1;
+    in property <string> linha2;
+    in-out property <bool> ativo;
+    in-out property <bool> auto-update;
+    in property <[string]> modos;
+    in-out property <string> modo-ativo;
+    in property <string> versao;
+    in property <bool> instalado;
+    in property <string> atualizacao;
+    callback set-mode(string);
+    callback toggle-ativo;
+    callback toggle-auto;
+    callback quit;
+    callback command(string);
+    // A altura que o layout pede, em px lógicos: o main.rs posiciona a janela antes de mostrá-la
+    out property <length> want-height: body.preferred-height;
+
+    title: "Quack Presence";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: 320px;
+    default-font-family: "Archivo";
+    default-font-size: 13px;
+
+    body := VerticalLayout {
+        padding-bottom: 9px;
+        panel := Chunk {
+            background: C.ink-800;
+            border-radius: 20px;
+            VerticalLayout {
+                padding: 12px + 3px;
+                spacing: 10px;
+
+                // .trayhead.brand: a logo e o nome em Fredoka com o degradê ouro
+                HorizontalLayout {
+                    height: 58px;
+                    padding-left: 4px;
+                    padding-right: 4px;
+                    spacing: 12px;
+                    Image {
+                        source: @image-url("../../assets/logo.png");
+                        width: 46px;
+                        height: 46px;
+                        y: (parent.height - 46px) / 2;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 5px;
+                        Text {
+                            text: "Quack Presence";
+                            font-family: "Fredoka";
+                            font-weight: 700;
+                            font-size: 26px;
+                            color: @linear-gradient(180deg, #fff6c8 0%, #ffcc1f 45%, #b87400 100%);
+                        }
+                        Text {
+                            text: (root.app == "" ? "StarX Studio" : root.app).to-uppercase();
+                            font-size: 10px;
+                            font-weight: 700;
+                            letter-spacing: 1.4px;
+                            color: C.ink-400;
+                        }
+                    }
+                }
+
+                // .state: a bolinha, o estado e o liga/desliga
+                Chunk {
+                    background: C.ink-900;
+                    border-radius: 12px;
+                    HorizontalLayout {
+                        padding-left: 15px;
+                        padding-right: 15px;
+                        padding-top: 12px;
+                        padding-bottom: 12px;
+                        spacing: 10px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 8px;
+                                height: 8px;
+                                border-radius: 4px;
+                                background: root.nivel == "ok" ? C.live : root.nivel == "parado" ? C.ink-500 : C.busy;
+                            }
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            vertical-alignment: center;
+                            text: root.estado;
+                            overflow: elide;
+                            color: C.ink-200;
+                            font-weight: 600;
+                            font-size: 12.5px;
+                        }
+                        Toggle {
+                            on: root.ativo;
+                            accessible-label: "Ligar ou desligar o card no Discord";
+                            clicked => { root.toggle-ativo(); }
+                        }
+                    }
+                }
+
+                // .presence: o card como o perfil do Discord mostra
+                if root.linha1 != "" || root.linha2 != "": Chunk {
+                    background: C.ink-900;
+                    border-radius: 14px;
+                    HorizontalLayout {
+                        padding-left: 15px;
+                        padding-right: 15px;
+                        padding-top: 13px;
+                        padding-bottom: 13px;
+                        spacing: 12px;
+                        Rectangle {
+                            width: 56px;
+                            height: 56px;
+                            border-radius: 12px;
+                            border-width: 3px;
+                            border-color: C.line;
+                            background: C.ink-950;
+                            clip: true;
+                            Image {
+                                source: @image-url("../../assets/capivara.png");
+                                width: parent.width;
+                                height: parent.height;
+                                image-fit: cover;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            if root.tipo != "": Text {
+                                text: root.tipo.to-uppercase();
+                                font-size: 9.5px;
+                                font-weight: 700;
+                                letter-spacing: 1.5px;
+                                color: C.ink-400;
+                            }
+                            if root.nivel == "ok": Text {
+                                text: root.app == "" ? "StarX Studio" : root.app;
+                                font-size: 13px;
+                                font-weight: 700;
+                                color: C.ink-100;
+                            }
+                            if root.linha1 != "": Text { text: root.linha1; font-size: 12px; color: C.ink-300; overflow: elide; }
+                            if root.linha2 != "": Text { text: root.linha2; font-size: 12px; color: C.ink-300; overflow: elide; }
+                        }
+                    }
+                }
+
+                // #modes: o segmento "Modo do card"
+                if root.modos.length > 0: VerticalLayout {
+                    spacing: 6px;
+                    Text {
+                        x: 2px;
+                        text: "MODO DO CARD";
+                        font-size: 10.5px;
+                        font-weight: 600;
+                        letter-spacing: 1.7px;
+                        color: C.ink-400;
+                    }
+                    Rectangle {
+                        border-width: 3px;
+                        border-color: C.line;
+                        border-radius: 10px;
+                        background: C.ink-900;
+                        clip: true;
+                        height: 28px;
+                        HorizontalLayout {
+                            padding: 3px;
+                            for name in root.modos: Rectangle {
+                                horizontal-stretch: 1;
+                                background: name == root.modo-ativo ? C.brand-400 : transparent;
+                                accessible-role: button;
+                                accessible-label: name;
+                                accessible-checked: name == root.modo-ativo;
+                                accessible-action-default => { root.set-mode(name); }
+                                Text {
+                                    text: name.to-uppercase();
+                                    font-size: 10px;
+                                    font-weight: 700;
+                                    letter-spacing: 1.2px;
+                                    color: name == root.modo-ativo ? C.line : C.ink-400;
+                                }
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.set-mode(name); }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // .upd: a atualização
+                Chunk {
+                    background: C.ink-900;
+                    border-radius: 12px;
+                    HorizontalLayout {
+                        padding-left: 15px;
+                        padding-right: 15px;
+                        padding-top: 12px;
+                        padding-bottom: 12px;
+                        spacing: 10px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            Text {
+                                text: root.instalado ? "Atualizar sozinho" : "Cópia de desenvolvimento";
+                                color: C.ink-200;
+                                font-weight: 600;
+                                font-size: 12.5px;
+                            }
+                            Text {
+                                text: root.atualizacao != "" ? "Versão " + root.atualizacao + " disponível" : root.instalado ? "Versão " + root.versao : "Versão " + root.versao + ", não se atualiza";
+                                font-size: 10.5px;
+                                font-weight: 600;
+                                letter-spacing: 0.4px;
+                                color: root.atualizacao != "" ? C.brand-400 : C.ink-400;
+                            }
+                        }
+                        if root.instalado: Toggle {
+                            y: (parent.height - 22px) / 2;
+                            on: root.auto-update;
+                            accessible-label: "Atualizar sozinho";
+                            clicked => { root.toggle-auto(); }
+                        }
+                    }
+                }
+
+                // .trayfoot
+                VerticalLayout {
+                    spacing: 8px;
+                    padding-bottom: 6px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Btn { text: "CONFIGURAÇÕES"; yellow: true; horizontal-stretch: 3; clicked => { root.command("show_settings"); } }
+                        Btn { text: "SAIR"; horizontal-stretch: 1; clicked => { root.quit(); } }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Btn { text: "RECONECTAR"; horizontal-stretch: 1; clicked => { root.command("reconnect"); } }
+                        Btn { text: "config.json"; mono: true; horizontal-stretch: 1; clicked => { root.command("config"); } }
+                        Btn { text: "log"; mono: true; horizontal-stretch: 1; clicked => { root.command("log"); } }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,117 @@
+# UI nativa contra Tauri/WebView2: o painel da bandeja
+
+Experimento de 12/11/26. Nada aqui substitui o app: são dois protótipos da janela da bandeja
+(`app/ui/tray.html`), um em **Slint** (Rust) e outro em **WinUI 3** (C#, Windows App SDK 2.6.5,
+unpackaged, .NET 11), medidos contra o Tauri do 1.1.4 com o mesmo script.
+
+![lado a lado](shots/side-by-side.png)
+
+Da esquerda para a direita: Tauri sem animação, Slint com o renderizador por software, WinUI.
+Capturas da tela (`CopyFromScreen`), por isso o que aparece nos cantos transparentes é a janela
+que estava atrás.
+
+## Resultados
+
+Medidos com `tools/measure.ps1`: janela aberta e sem foco (o foco volta para a janela anterior),
+10 s parado e então 30 s de CPU. A memória soma todos os processos da árvore (no Tauri, o exe e
+os 7 `msedgewebview2`). Tempo: da criação do processo até a janela existir e até ela ter pixels
+amarelos da marca na tela, mediana de 3 aberturas.
+
+| | Memória privada (Gerenciador de Tarefas) | Commit privado | CPU parado, 30 s | Janela aparece | Janela desenhada | Distribuição |
+|---|---|---|---|---|---|---|
+| Tauri 1.1.4 instalado, painel escondido | 93 MB (+ node 58 MB) | 246 MB (+ node 119 MB) | 0,59 núcleo (+ node 0,016) | | | exe 10,2 MB |
+| Tauri, painel aberto | 159 MB | 258 MB | 0,59 núcleo | 581 ms | 691 ms | exe 10,2 MB |
+| Tauri sem animação, painel aberto | 141 MB | 231 MB | 0,005 núcleo | 543 ms | 641 ms | exe 10,2 MB |
+| Slint, OpenGL (femtovg) | 82 MB (110 no início) | 241 MB | 0 | 337 ms | 425 ms | exe 9,0 MB |
+| **Slint, software** | **5,2 MB** | **6,2 MB** | **0** | **63 ms** | **168 ms** | exe 9,0 MB |
+| WinUI 3 | 49 MB | 108 MB | 0 | 260 ms | 376 ms | 79 MB / 50 arquivos (ver abaixo) |
+
+"0" de CPU é abaixo da resolução do contador (15,6 ms em 30 s, menos de 0,0005 núcleo).
+
+O commit privado do instalado (246 MB) é o número que bate com os ~264 MB medidos antes; o
+Gerenciador de Tarefas mostra a memória privada residente (93 MB).
+
+### Como foi medido
+
+- **Tauri**: o app instalado só foi lido (`tools/measure-installed.ps1`, processos e tamanho do
+  exe; nada aberto nem fechado). Para a janela aberta e o tempo de abertura, `tools/tauri-bench.py`
+  exporta o HEAD (o código do 1.1.4) para `tauri-bench/` (fora do git) com duas mudanças só de
+  bancada: com `QP_BENCH=1` o painel abre ao iniciar no canto de baixo à direita e não se esconde
+  ao perder o foco. A variante sem animação acrescenta `animation: none !important` ao
+  `style.css`; a branch perf/idle-cpu ainda não compilava quando medi. O exe roda com `--dir`
+  numa pasta com o `config.json` e um `presence.status.json` falso (o card do teste de
+  `status_view`), sem node, e com `WEBVIEW2_USER_DATA_FOLDER` próprio: o identificador é o mesmo
+  do instalado e sem isso o WebView2 entraria nos processos dele.
+- **Os protótipos** recebem os mesmos dados, no formato do `get_view`: card tipo 3,
+  "Programando · Quack" / "Editando código", modos em ordem alfabética (como o serde_json do
+  Tauri entrega), "Cópia de desenvolvimento".
+- O Slint compila os dois renderizadores juntos; `SLINT_BACKEND=winit-software` escolhe o de
+  software no mesmo exe.
+
+## O que piorou em cada um
+
+**Slint**
+- O renderizador por software, o que dá os 5 MB, não desenha o degradê no texto do título (sai
+  creme liso), nem as sombras duras (`drop-shadow`), e o fundo em degradê do botão amarelo sai
+  com cantos retos. O femtovg desenha tudo isso, mas custa 80 a 110 MB, quase tudo do driver de
+  OpenGL. O meio-termo seria trocar as sombras por um retângulo deslocado (como no WinUI) e o
+  título por uma imagem.
+- Fontes: o Slint não lê woff2 nem os eixos das fontes variáveis. Converti para TTF e tirei
+  instâncias estáticas por peso (`tools/woff2ttf.py`, `tools/instance.py`); vão embutidas no exe.
+- Sem a logo em SVG com filtros: usei o PNG de 128 px dos ícones.
+- Transparência da janela funciona (os cantos arredondados mostram o que está atrás).
+- Antes do `show()` o Slint ainda não mede texto, então posicionar a janela exige estimar e
+  corrigir logo depois (`src/main.rs`). Esconder da barra de tarefas pede a API do winit (feature
+  instável); não fiz.
+- Acessibilidade: `accessible-role`/`label` à mão em cada controle; passa pelo AccessKit, não
+  testei com o Narrador.
+- Licença: a Royalty-free 2.0 permite app desktop fechado, com atribuição ao Slint; ou GPLv3.
+
+**WinUI 3**
+- Só Windows, e só Windows 10 1809+.
+- Sem janela transparente por pixel: os cantos são os do Windows 11, com uma borda clara de 1 px
+  que o tema escuro não esconde, e a sombra dura do painel inteiro some.
+- Distribuição: framework-dependent dá 79 MB em 50 arquivos e exige o .NET 11 e o Windows App
+  Runtime 2.6 instalados na máquina de quem usa (o instalador teria que baixá-los). 41 MB disso
+  são `onnxruntime.dll` e `DirectML.dll`, que o metapacote 2.x traz para as APIs de IA e que um
+  projeto que referencie só os pacotes de WinUI deixaria de fora. Self-contained: 238 MB em 440
+  arquivos.
+- Fontes: o DirectWrite também não lê woff2; usa os mesmos TTF.
+- Pegadinhas que custaram rebuilds: o `ContentPresenter` ignora `CharacterSpacing` (o template do
+  botão precisou de um `TextBlock`) e o `RadioButton` tem largura mínima 120 por padrão.
+- Acessibilidade é o ponto forte: são `Button`, `ToggleButton` e `RadioButton` de verdade, com
+  teclado, foco e UI Automation do sistema.
+- Build: .NET SDK (instalado via winget nesta sessão) e NuGet; nada de Rust.
+
+## Esforço para portar o app inteiro (bandeja, configurações, instalador)
+
+Hoje a UI é ~400 linhas de HTML/JS/CSS por janela sobre comandos e eventos do Tauri; o backend
+(`main.rs`, `setup.rs`, presence.mjs) não muda em nenhuma das opções.
+
+- **Slint**: a bandeja levou umas 440 linhas (346 de `.slint` e 95 de Rust). As configurações são a janela maior
+  (listas de projetos, campos, selects, número); o Slint tem os widgets, mas com o visual próprio
+  teria que redesenhar cada um, e a rolagem e os campos de texto são onde ele mais difere do HTML.
+  Estimo de 3 a 5 dias para as três janelas, mais o ícone da bandeja e o updater, que hoje vêm do
+  Tauri (crates `tray-icon` e o updater teriam que ser montados à mão). Fica tudo em Rust, num exe
+  só, com o mesmo NSIS.
+- **WinUI**: a bandeja levou umas 420 linhas (296 de XAML e 128 de C#). Portar exige reescrever também o backend
+  Rust em C# (ou manter o Rust como processo e falar por IPC), trocar o instalador e o updater
+  inteiros e levar o runtime junto. Estimo de 1 a 2 semanas, e o app passa a ser só Windows, o
+  que ele já é na prática.
+
+Minha opinião: pelo custo de RAM, o ganho grande está no Slint com renderizador por software
+(5 MB contra 141 MB do Tauri sem animação), pagando com o degradê e as sombras que teriam que
+ser refeitos de outro jeito. A CPU parada empata em zero entre os três depois de tirar as
+animações, então a CPU sozinha não justifica a troca. O WinUI economiza menos (49 MB), custa
+mais para portar e para distribuir.
+
+## Arquivos
+
+- `slint/`: `cargo build --release`; o exe sai em `slint/target/release/`.
+- `winui/`: `dotnet build -c Release` (ou `dotnet publish`).
+- `fonts/`, `assets/`: as fontes TTF geradas e as imagens, divididas pelos dois.
+- `tools/measure.ps1`, `tools/measure-installed.ps1`, `tools/side-by-side.ps1`, `tools/win.ps1`:
+  a medição e a captura. `tools/tauri-bench.py`: a bancada do Tauri.
+- `results.jsonl`, `results-installed.jsonl`: os números da tabela; `results-round1.jsonl`: uma
+  rodada anterior, antes de corrigir a posição das janelas (mesma ordem de grandeza).
+- `shots/`: as capturas de cada caso.

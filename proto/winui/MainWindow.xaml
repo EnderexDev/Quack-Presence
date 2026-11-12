@@ -1,0 +1,139 @@
+<Window
+    x:Class="QuackPresenceWinUI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Quack Presence">
+    <!-- O painel ocupa a janela inteira: o WinUI não tem janela com fundo transparente por pixel,
+         então os cantos são os arredondados do próprio Windows 11 e a sombra dura do painel some -->
+    <Border x:Name="Panel" Background="{StaticResource Ink800}" BorderBrush="{StaticResource Line}" BorderThickness="3"
+            VerticalAlignment="Top">
+        <StackPanel Padding="12" Spacing="10">
+
+            <!-- .trayhead.brand -->
+            <StackPanel Orientation="Horizontal" Height="58" Padding="4,0" Spacing="12">
+                <Image Source="ms-appx:///Assets/logo.png" Width="46" Height="46" VerticalAlignment="Center" />
+                <StackPanel VerticalAlignment="Center" Spacing="5">
+                    <TextBlock Text="Quack Presence" FontFamily="{StaticResource Logo}" FontWeight="Bold" FontSize="26">
+                        <TextBlock.Foreground>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#fff6c8" Offset="0" />
+                                <GradientStop Color="#ffcc1f" Offset="0.45" />
+                                <GradientStop Color="#b87400" Offset="1" />
+                            </LinearGradientBrush>
+                        </TextBlock.Foreground>
+                    </TextBlock>
+                    <TextBlock x:Name="AppName" FontFamily="{StaticResource BodyBold}" FontWeight="Bold" FontSize="10"
+                               CharacterSpacing="140" Foreground="{StaticResource Ink400}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- .state -->
+            <Grid Margin="0,0,0,-6">
+                <Border CornerRadius="12" Background="{StaticResource Shade}" Margin="0,6,0,0" />
+                <Border CornerRadius="12" BorderThickness="3" BorderBrush="{StaticResource Line}" Background="{StaticResource Ink900}"
+                        Margin="0,0,0,6" Padding="12,9">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Ellipse x:Name="Dot" Width="8" Height="8" VerticalAlignment="Center" />
+                        <TextBlock x:Name="Estado" Grid.Column="1" VerticalAlignment="Center" FontFamily="{StaticResource BodySemi}"
+                                   FontWeight="SemiBold" FontSize="12.5" Foreground="{StaticResource Ink200}" TextTrimming="CharacterEllipsis" />
+                        <ToggleButton x:Name="Ativo" Grid.Column="2" Style="{StaticResource Tog}"
+                                      AutomationProperties.Name="Ligar ou desligar o card no Discord" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- .presence -->
+            <Grid x:Name="Card" Margin="0,0,0,-6">
+                <Border CornerRadius="14" Background="{StaticResource Shade}" Margin="0,6,0,0" />
+                <Border CornerRadius="14" BorderThickness="3" BorderBrush="{StaticResource Line}" Background="{StaticResource Ink900}"
+                        Margin="0,0,0,6" Padding="12,10">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Width="56" Height="56" CornerRadius="12" BorderThickness="3" BorderBrush="{StaticResource Line}">
+                            <Border.Background>
+                                <ImageBrush ImageSource="ms-appx:///Assets/capivara.png" Stretch="UniformToFill" />
+                            </Border.Background>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock x:Name="Tipo" FontFamily="{StaticResource BodyBold}" FontWeight="Bold" FontSize="9.5"
+                                       CharacterSpacing="160" Foreground="{StaticResource Ink400}" />
+                            <TextBlock x:Name="CardApp" FontFamily="{StaticResource BodyBold}" FontWeight="Bold" FontSize="13"
+                                       Foreground="{StaticResource Ink100}" />
+                            <TextBlock x:Name="Linha1" FontFamily="{StaticResource Body}" FontSize="12" Foreground="{StaticResource Ink300}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="Linha2" FontFamily="{StaticResource Body}" FontSize="12" Foreground="{StaticResource Ink300}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- #modes -->
+            <StackPanel x:Name="Modes" Spacing="6">
+                <TextBlock Text="MODO DO CARD" Margin="2,0,0,0" FontFamily="{StaticResource BodySemi}" FontWeight="SemiBold"
+                           FontSize="10.5" CharacterSpacing="160" Foreground="{StaticResource Ink400}" />
+                <Border CornerRadius="10" BorderThickness="3" BorderBrush="{StaticResource Line}" Background="{StaticResource Ink900}"
+                        Height="28">
+                    <Grid x:Name="ModeRow" />
+                </Border>
+            </StackPanel>
+
+            <!-- .upd -->
+            <Grid Margin="0,0,0,-6">
+                <Border CornerRadius="12" Background="{StaticResource Shade}" Margin="0,6,0,0" />
+                <Border CornerRadius="12" BorderThickness="3" BorderBrush="{StaticResource Line}" Background="{StaticResource Ink900}"
+                        Margin="0,0,0,6" Padding="12,9">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2">
+                            <TextBlock x:Name="UpdTxt" FontFamily="{StaticResource BodySemi}" FontWeight="SemiBold" FontSize="12.5"
+                                       Foreground="{StaticResource Ink200}" />
+                            <TextBlock x:Name="UpdVer" FontFamily="{StaticResource BodySemi}" FontWeight="SemiBold" FontSize="10.5"
+                                       CharacterSpacing="40" Foreground="{StaticResource Ink400}" />
+                        </StackPanel>
+                        <ToggleButton x:Name="UpdAuto" Grid.Column="1" Style="{StaticResource Tog}"
+                                      AutomationProperties.Name="Atualizar sozinho" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- .trayfoot -->
+            <StackPanel Spacing="2">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Style="{StaticResource ChunkButton}" Content="CONFIGURAÇÕES" Foreground="{StaticResource Line}">
+                        <Button.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#ffe27a" Offset="0" />
+                                <GradientStop Color="#ffc20a" Offset="1" />
+                            </LinearGradientBrush>
+                        </Button.Background>
+                    </Button>
+                    <Button x:Name="Quit" Grid.Column="1" Style="{StaticResource ChunkButton}" Content="SAIR" />
+                </Grid>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Style="{StaticResource ChunkButton}" Content="RECONECTAR" Padding="12,0" Width="112" />
+                    <Button Grid.Column="1" Style="{StaticResource ChunkButton}" Content="config.json" FontFamily="{StaticResource Mono}"
+                            FontWeight="SemiBold" FontSize="11" CharacterSpacing="0" />
+                    <Button Grid.Column="2" Style="{StaticResource ChunkButton}" Content="log" FontFamily="{StaticResource Mono}"
+                            FontWeight="SemiBold" FontSize="11" CharacterSpacing="0" Width="58" />
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

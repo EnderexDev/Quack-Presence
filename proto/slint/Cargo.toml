@@ -1,0 +1,20 @@
+[package]
+name = "quack-presence-slint"
+version = "0.1.0"
+edition = "2021"
+description = "Experimento: a janela da bandeja do Quack Presence em Slint, com dados mockados"
+
+[dependencies]
+# femtovg (OpenGL, o padrão) e o software renderer compilados juntos: SLINT_BACKEND=winit-software
+# troca na hora de rodar, para medir os dois com o mesmo exe.
+slint = { version = "1.18", default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility", "compat-1-2"] }
+
+[build-dependencies]
+slint-build = "1.18"
+
+# O mesmo perfil do app Tauri (app/src-tauri/Cargo.toml), para o tamanho do exe ser comparável
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
