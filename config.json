@@ -61,7 +61,9 @@
   },
 
   "projetos": {
-    "No project": { "nome": "Explorando ideias" }
+    "No project": { "nome": "Explorando ideias" },
+    "Anime Closet": { "privado": true },
+    "Guia Arise": { "privado": true }
   },
   "textoProjetoPrivado": "Projeto privado",
 
