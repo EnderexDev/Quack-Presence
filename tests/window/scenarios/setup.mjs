@@ -7,7 +7,8 @@ import path from "node:path";
 export async function setupPart(b, facts) {
   const setup = await b.startInstaller();
   const sp = await setup.page("setup.html");
-  await sp.waitFor("js:document.getElementById('line')?.textContent.trim() !== 'Carregando...'");
+  // The line must exist with a text of its own: a missing #line would read as loaded
+  await sp.waitFor("js:(() => { const t = document.getElementById('line')?.textContent.trim(); return Boolean(t) && t !== 'Carregando...'; })()");
   const spWin = await b.waitUntil("installer visible", async () => {
     const w = await setup.windowOf(sp).catch(() => null);
     return w && w.info().visible ? w : null;

@@ -41,6 +41,10 @@ export default async function controls(b) {
     strip.id = "bench-strip";
     strip.style.top = "140px";
     document.body.append(strip);
+    const released = await Promise.all([wc.release(), max.release(), strip.release()]).then(() => "ok", (e) => String(e));
+    // The label starts as Maximizar anyway: prove the read behind it is allowed and answers
+    const isMaxCall = await window.__TAURI__.window.getCurrentWindow().isMaximized().then((v) => "answered " + v, (e) => "error " + e);
+    const maxLabelAfterRead = max.querySelectorAll("button")[1].getAttribute("aria-label");
     let threw = "";
     try { m.windowControls(); } catch (e) { threw = String(e); }
     await new Promise((r) => setTimeout(r, 300));
@@ -57,6 +61,9 @@ export default async function controls(b) {
       stripPos: getComputedStyle(strip).position,
       stripDrag: strip.getAttribute("data-tauri-drag-region"),
       threw,
+      released,
+      maxLabelAfterRead,
+      isMaxCall,
     };
   })()`);
   b.log("mounted", JSON.stringify(mounted));
@@ -66,6 +73,8 @@ export default async function controls(b) {
   b.expect("buttons are the kit's 30 px squares", mounted.button[0] === 30 && mounted.button[1] === 30, mounted.button);
   b.expect("icons are drawn at 12 px (the svg went through the parser)", mounted.icon[0] === 12 && mounted.closeIcon[0] === 12, mounted);
   b.expect("the box drags the window, the buttons do not", mounted.drag === "" && mounted.buttonDrag === null && mounted.stripDrag === "", mounted);
+  b.expect("release() of controls, maximise variant and strip resolves", mounted.released === "ok", mounted.released);
+  b.expect("maximise variant reads the window state: Maximizar on a window not maximised", mounted.isMaxCall === "answered false" && mounted.maxLabelAfterRead === "Maximizar", mounted);
   b.expect("windowControls without onClose refuses", /onClose/.test(mounted.threw), mounted.threw);
 
   // Close turns red on hover (a mouse move through DevTools Input, never the OS mouse)

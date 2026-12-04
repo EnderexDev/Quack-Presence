@@ -55,8 +55,11 @@ export const dotFor = (nivel) => ({ ok: "live", parado: "", erro: "bad" })[nivel
 
 // ---------- Botões da janela (WindowControls.tsx do Quackify, em JS puro) ----------
 // As janelas sem moldura do Windows (decorations false) desenham os próprios botões com o kit.css.
-// Minimizar pede core:window:allow-minimize e maximizar core:window:allow-toggle-maximize no
-// arquivo de capability da janela; sem a permissão o clique mostra o erro num toast.
+// Cada janela que usa estes botões precisa, no arquivo de capability dela:
+// core:window:allow-minimize (minimizar), core:window:allow-toggle-maximize e
+// core:window:allow-is-maximized (só com maximize: true) e core:window:allow-start-dragging (a
+// área de arrastar, data-tauri-drag-region). Sem a de minimizar ou maximizar o clique mostra o erro
+// num toast; sem a de arrastar o drag.js do Tauri falha calado, e a janela não se move.
 
 /** Os ícones de 12 px do kit; h() não desenha <svg>, então eles passam pelo parser */
 const WINDOW_ICONS = {
@@ -75,7 +78,8 @@ function windowIcon(name) {
  * Minimizar, maximizar (só com maximize: true; vira restaurar com a janela maximizada) e fechar,
  * no lugar dos do Windows. onClose é obrigatório: é o que o X nativo fazia nesta janela (nas
  * configurações, hideWindow; no instalador, setup_close). Os espaços entre os botões arrastam a
- * janela, como na barra do Windows; os botões não.
+ * janela, como na barra do Windows; os botões não. O elemento devolvido tem release(), que solta o
+ * ouvinte de tamanho do maximizar: a tela chama ao tirar os botões do lugar.
  */
 export function windowControls({ onClose, maximize = false } = {}) {
   if (typeof onClose !== "function") throw new TypeError("windowControls: falta o onClose da janela");
@@ -90,16 +94,29 @@ export function windowControls({ onClose, maximize = false } = {}) {
   box.append(button("", "Minimizar", "minimize", () => win.minimize().catch(failed)));
   if (maximize) {
     const max = button("", "Maximizar", "maximize", () => win.toggleMaximize().catch(failed));
-    const read = () =>
-      win.isMaximized().then((on) => {
-        const label = on ? "Restaurar" : "Maximizar";
-        max.setAttribute("aria-label", label);
-        max.title = label;
-        max.replaceChildren(windowIcon(on ? "restore" : "maximize"));
-      }, () => {});
+    // Uma leitura por quadro no máximo: arrastar a borda manda vários resized por segundo
+    let queued = false;
+    const read = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        win.isMaximized().then((on) => {
+          const label = on ? "Restaurar" : "Maximizar";
+          max.setAttribute("aria-label", label);
+          max.title = label;
+          max.replaceChildren(windowIcon(on ? "restore" : "maximize"));
+        }, () => {});
+      });
+    };
     read();
-    win.onResized(read);
+    const off = win.onResized(read);
+    off.catch(() => {});
+    /** Solta o ouvinte de tamanho: chamar ao tirar os botões da tela */
+    box.release = () => off.then((unlisten) => unlisten(), () => {});
     box.append(max);
+  } else {
+    box.release = () => {};
   }
   box.append(button(" close", "Fechar", "close", () => onClose()));
   return box;
@@ -111,7 +128,9 @@ export function windowControls({ onClose, maximize = false } = {}) {
  */
 export function windowStrip(options) {
   const strip = h("div", { class: "window-strip", "data-tauri-drag-region": true });
-  strip.append(windowControls(options));
+  const controls = windowControls(options);
+  strip.append(controls);
+  strip.release = controls.release;
   return strip;
 }
 
