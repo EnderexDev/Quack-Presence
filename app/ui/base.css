@@ -202,3 +202,82 @@ body.paused *, body.paused *::before, body.paused *::after { animation-play-stat
   .toast { animation: none; }
   .tog, .tog::after, .btn, .seg button { transition: none; }
 }
+
+/* ==========================================================================================
+   Estilo novo (spec "Estilo novo: painéis soltos e barra de título própria", 04/12/26)
+   O kit.css do Quackify vem antes deste arquivo, sem edição; o que este app muda nele e as peças
+   que mais de uma tela usa ficam daqui para baixo. As classes de cima (.sheet, .seg, .icon-btn)
+   continuam até cada tela sair delas.
+   ========================================================================================== */
+
+/* ---------- O kit, do jeito deste app ---------- */
+/* O anel de foco fica na cor do texto, como no resto do app: o kit usa --accent, e aqui o amarelo
+   é raro (a logo, o interruptor principal, Salvar e Instalar) */
+.kit-icon-btn:focus-visible { outline-color: var(--text); }
+.kit-icon-btn { flex: none; }
+.kit-icon-btn svg { width: 14px; height: 14px; flex: none; }
+.kit-icon-btn:disabled:hover { color: var(--muted); background: var(--surface-2); }
+/* Os botões da janela: ícones de 12 com traço fino, como no WindowControls do Quackify */
+.window-controls .kit-icon-btn svg { width: 12px; height: 12px; }
+/* A pílula do kit num <button>: o nome nunca quebra, e a não escolhida acende no hover */
+.kit-pill { white-space: nowrap; transition: background var(--t-fast), color var(--t-fast); }
+.kit-pill:not(.on):not(:disabled):hover { color: var(--text); background: var(--surface-3); }
+
+/* ---------- Painel solto ---------- */
+/* Um bloco sobre o --bg da janela, com o raio e a sombra do kit e espaço entre um e outro.
+   As partes de um painel (.panel-sec) se separam por um filete */
+.panel, .dock {
+  min-width: 0; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--kit-r-card); box-shadow: var(--kit-shadow-panel);
+}
+.panel-sec { padding: 14px; min-width: 0; }
+.panel-sec + .panel-sec { border-top: 1px solid var(--line); }
+/* A primeira linha de um painel: o rótulo à esquerda e o botão pequeno no canto (.kit-icon-btn) */
+.panel-head { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 30px; }
+.panel-head > .label { flex: 1; min-width: 0; }
+
+/* ---------- Pílulas de escolha ---------- */
+/* Uma fila de .kit-pill; a escolhida (.on) é clara, nunca amarela. Com pílulas demais para uma
+   linha, elas quebram em outra em vez de cortar o nome. .caps põe a primeira letra em maiúscula
+   (os nomes dos modos vêm em minúsculas do config.json) */
+.pills { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.pills.caps .kit-pill { text-transform: capitalize; }
+
+/* ---------- Número grande e fino com rótulo pequeno ---------- */
+/* Só onde existe um número de verdade (a versão, os minutos e os segundos). Serve num <span> e
+   num <input> (os números editáveis das configurações): o input não herda a letra sozinho */
+.metric { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.metric-val { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.big-num {
+  font-family: var(--font); font-size: 30px; font-weight: 300; line-height: 1; letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap;
+}
+input.big-num {
+  width: 4ch; min-width: 0; margin: 0; padding: 0 0 2px; background: none; border: 0;
+  border-bottom: 1px dashed var(--surface-3); border-radius: 0; user-select: text;
+  transition: border-color var(--t-fast);
+}
+input.big-num:hover, input.big-num:focus { border-bottom-color: var(--muted); outline: none; }
+input.big-num:focus-visible { border-bottom: 1px solid var(--text); }
+input.big-num::-webkit-inner-spin-button, input.big-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* A unidade ao lado do número (min, s) */
+.unit { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+/* ---------- Rodapé solto ---------- */
+/* Um painel (o visual de .panel, ver acima) com os botões em linha */
+.dock { display: flex; align-items: center; gap: 8px; padding: 9px 10px; }
+
+/* ---------- Selo de estado ---------- */
+/* A bolinha (.dot) e o estado em texto, numa pílula baixa: "No Discord", "Sem card", "Fora" */
+.state-pill {
+  display: inline-flex; align-items: center; gap: 8px; flex: none;
+  height: 28px; padding: 0 12px 0 10px; border-radius: var(--r-pill);
+  background: var(--surface-1); border: 1px solid var(--line);
+  font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap;
+}
+.state-pill.live { color: var(--text); }
+.state-pill.bad { color: var(--danger-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-icon-btn, .kit-pill, input.big-num { transition: none; }
+}

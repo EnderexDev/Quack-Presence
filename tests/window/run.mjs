@@ -45,7 +45,9 @@
 //   win.sysClose()           what the native X does (WM_SYSCOMMAND SC_CLOSE, a message)
 //   win.captionDoubleClick(x, y)  a native caption double click (WM_NCLBUTTONDBLCLK, a message)
 //   b.expect(name, ok, detail) a check (fails the run, the scenario goes on); b.waitUntil; b.sleep
-// Scenarios today: master.mjs (the three screens, run by default), facts.mjs (frame, X and
+// Scenarios today: tray.mjs, settings.mjs and setup.mjs (one screen each, owned by that screen's
+// work), master.mjs (the three chained on one app, run by default), controls.mjs (the window
+// buttons of common.js mounted in Settings: icons, close callback, red hover, minimise), facts.mjs (frame, X and
 // maximise facts for the title bar redesign, into <out>/facts.json), focus-probe.mjs (proof that
 // the app's set_focus, which taps Alt by SendInput when SetForegroundWindow fails, puts no key
 // into Bruno's session from the bench desktop).
