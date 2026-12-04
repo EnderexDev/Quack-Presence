@@ -46,8 +46,6 @@
   --r-md: 14px;
   --r-lg: 22px;
   --r-pill: 999px;
-  --gap: 8px;
-  --shadow-popup: 0 20px 50px rgba(0, 0, 0, 0.5);
 
   /* Movimento (Quackify tokens.css) */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -81,7 +79,6 @@ button:disabled { cursor: default; opacity: 0.4; }
 
 .hidden { display: none !important; }
 .grow { flex: 1; min-width: 0; }
-.muted { color: var(--muted); }
 /* Rótulo de seção (spec do Quackify: 11 em maiúsculas espaçadas); o tipo do card usa o mesmo */
 .label, .presence .kind { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 /* Janela sem foco ou minimizada (common.js liga a classe): nenhuma animação gasta quadro */
@@ -101,16 +98,11 @@ body.paused *, body.paused *::before, body.paused *::after { animation-play-stat
 .studio { font-size: 10.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .brand .studio { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------- Superfícies ---------- */
-/* Um grupo dentro do painel (o card de vidro do Quackify, sem o desfoque) */
-.sheet { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-md); }
-/* As linhas de um grupo se separam por um filete; um grupo que é uma linha só (.row) não tem */
-.sheet:not(.row) > * + * { border-top: 1px solid var(--line); }
-/* Uma linha: o texto à esquerda e o controle à direita */
+/* ---------- Linhas ---------- */
+/* Uma linha:o texto à esquerda e o controle à direita */
 .row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .row .title { font-weight: 600; font-size: 13px; color: var(--text); }
 .row .sub { display: block; font-size: 12px; color: var(--muted); }
-.row .sub.new { color: var(--text); font-weight: 600; }
 /* O título e a dica empilhados, a 1 px um do outro */
 .stack { display: flex; flex-direction: column; gap: 1px; }
 /* Um caminho longo perde o começo, não o fim (o fim é a pasta); o caminho inteiro vai no title.
@@ -123,7 +115,6 @@ body.paused *, body.paused *::before, body.paused *::after { animation-play-stat
 /* Parada: o anel é uma sombra fixa, não um pulso (sem animação em loop, ver o topo) */
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--faint); }
 .dot.live { background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 22%, transparent); }
-.dot.warn { background: #f2c46d; }
 .dot.bad { background: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 20%, transparent); }
 
 /* ---------- Botões (pill-btn do Quackify, song.css) ---------- */
@@ -163,18 +154,6 @@ body.paused *, body.paused *::before, body.paused *::after { animation-play-stat
 .tog.off { background: var(--surface-3); }
 .tog.off::after { transform: none; background: #ffffff; }
 
-/* ---------- Segmentado (segmented do Quackify, topbar.css, sem a pílula deslizante) ---------- */
-/* Os nomes nunca são cortados: com modos demais para uma linha, eles quebram em outra, e o raio
-   de 18 (metade da altura de uma linha) vira pílula numa linha e retângulo arredondado em duas */
-.seg { display: flex; flex-wrap: wrap; padding: 3px; gap: 2px; border-radius: 18px; background: var(--surface-1); border: 1px solid var(--line); }
-.seg button {
-  flex: 1 1 0; min-width: max-content; height: 28px; padding: 0 10px; border-radius: 14px;
-  font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: capitalize; white-space: nowrap;
-  transition: background var(--t-fast), color var(--t-fast);
-}
-.seg button:hover { color: var(--text); }
-.seg button.on { background: var(--surface-3); color: var(--text); }
-
 /* ---------- O card do Discord, desenhado como o perfil mostra ---------- */
 .presence { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .presence img { width: 60px; height: 60px; flex: none; border-radius: var(--r-sm); object-fit: cover; background: var(--bg); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
@@ -200,14 +179,14 @@ body.paused *, body.paused *::before, body.paused *::after { animation-play-stat
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none; }
-  .tog, .tog::after, .btn, .seg button { transition: none; }
+  .tog, .tog::after, .btn { transition: none; }
 }
 
 /* ==========================================================================================
    Estilo novo (spec "Estilo novo: painéis soltos e barra de título própria", 04/12/26)
    O kit.css do Quackify vem antes deste arquivo, sem edição; o que este app muda nele e as peças
-   que mais de uma tela usa ficam daqui para baixo. As classes de cima (.sheet, .seg, .icon-btn)
-   continuam até cada tela sair delas.
+   que mais de uma tela usa ficam daqui para baixo. Das classes de cima, .icon-btn segue só no
+   rodapé do painel da bandeja (os botões redondos do mockup).
    ========================================================================================== */
 
 /* ---------- O kit, do jeito deste app ---------- */

@@ -34,7 +34,7 @@ export function h(tag, props = {}, ...children) {
 let toastTimer;
 export function toast(text, bad = false) {
   document.querySelector(".toast")?.remove();
-  const node = h("div", { class: `toast chunk${bad ? " bad" : ""}` }, text);
+  const node = h("div", { class: `toast${bad ? " bad" : ""}` }, text);
   document.body.append(node);
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => node.remove(), bad ? 5000 : 2200);
@@ -120,18 +120,6 @@ export function windowControls({ onClose, maximize = false } = {}) {
   }
   box.append(button(" close", "Fechar", "close", () => onClose()));
   return box;
-}
-
-/**
- * A faixa de cima de uma tela sem barra própria: o lugar de arrastar a janela e os botões dela,
- * presa no topo (.window-strip do kit). Recebe as mesmas opções de windowControls.
- */
-export function windowStrip(options) {
-  const strip = h("div", { class: "window-strip", "data-tauri-drag-region": true });
-  const controls = windowControls(options);
-  strip.append(controls);
-  strip.release = controls.release;
-  return strip;
 }
 
 /** O estado atual e cada um que chegar depois */

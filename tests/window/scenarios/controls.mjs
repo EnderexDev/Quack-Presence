@@ -1,7 +1,7 @@
-// The window controls of common.js (windowControls, windowStrip), proven in the real exe before
+// The window controls of common.js (windowControls), proven in the real exe before
 // any screen uses them: mounted by eval into today's Settings page, their icons drawn, the close
-// callback fired once without closing anything else, the red hover, the maximise variant, the
-// strip, and minimise last. Minimise needs core:window:allow-minimize in the window's capability
+// callback fired once without closing anything else, the red hover, the maximise variant, and
+// minimise last. Minimise needs core:window:allow-minimize in the window's capability
 // file: with it the window must end minimised, without it the click must show the refusal toast.
 import fs from "node:fs";
 import path from "node:path";
@@ -37,11 +37,7 @@ export default async function controls(b) {
     max.id = "bench-wc-max";
     max.style.cssText = "position: fixed; top: 100px; right: 12px; z-index: 99";
     document.body.append(max);
-    const strip = m.windowStrip({ onClose: () => {} });
-    strip.id = "bench-strip";
-    strip.style.top = "140px";
-    document.body.append(strip);
-    const released = await Promise.all([wc.release(), max.release(), strip.release()]).then(() => "ok", (e) => String(e));
+    const released = await Promise.all([wc.release(), max.release()]).then(() => "ok", (e) => String(e));
     // The label starts as Maximizar anyway: prove the read behind it is allowed and answers
     const isMaxCall = await window.__TAURI__.window.getCurrentWindow().isMaximized().then((v) => "answered " + v, (e) => "error " + e);
     const maxLabelAfterRead = max.querySelectorAll("button")[1].getAttribute("aria-label");
@@ -52,14 +48,11 @@ export default async function controls(b) {
     return {
       labels: [...wc.querySelectorAll("button")].map((x) => x.getAttribute("aria-label")),
       maxLabels: [...max.querySelectorAll("button")].map((x) => x.getAttribute("aria-label")),
-      stripLabels: [...strip.querySelectorAll("button")].map((x) => x.getAttribute("aria-label")),
       button: box("#bench-wc button"),
       icon: box("#bench-wc button svg"),
       closeIcon: box("#bench-wc .close svg"),
       drag: wc.getAttribute("data-tauri-drag-region"),
       buttonDrag: wc.querySelector("button").getAttribute("data-tauri-drag-region"),
-      stripPos: getComputedStyle(strip).position,
-      stripDrag: strip.getAttribute("data-tauri-drag-region"),
       threw,
       released,
       maxLabelAfterRead,
@@ -69,11 +62,10 @@ export default async function controls(b) {
   b.log("mounted", JSON.stringify(mounted));
   b.expect("controls: minimise and close, in that order", JSON.stringify(mounted.labels) === '["Minimizar","Fechar"]', mounted.labels);
   b.expect("controls with maximize: minimise, maximise, close", JSON.stringify(mounted.maxLabels) === '["Minimizar","Maximizar","Fechar"]', mounted.maxLabels);
-  b.expect("strip holds the controls and is fixed at the top", JSON.stringify(mounted.stripLabels) === '["Minimizar","Fechar"]' && mounted.stripPos === "fixed", mounted);
   b.expect("buttons are the kit's 30 px squares", mounted.button[0] === 30 && mounted.button[1] === 30, mounted.button);
   b.expect("icons are drawn at 12 px (the svg went through the parser)", mounted.icon[0] === 12 && mounted.closeIcon[0] === 12, mounted);
-  b.expect("the box drags the window, the buttons do not", mounted.drag === "" && mounted.buttonDrag === null && mounted.stripDrag === "", mounted);
-  b.expect("release() of controls, maximise variant and strip resolves", mounted.released === "ok", mounted.released);
+  b.expect("the box drags the window, the buttons do not", mounted.drag === "" && mounted.buttonDrag === null, mounted);
+  b.expect("release() of controls and the maximise variant resolves", mounted.released === "ok", mounted.released);
   b.expect("maximise variant reads the window state: Maximizar on a window not maximised", mounted.isMaxCall === "answered false" && mounted.maxLabelAfterRead === "Maximizar", mounted);
   b.expect("windowControls without onClose refuses", /onClose/.test(mounted.threw), mounted.threw);
 
