@@ -1,0 +1,125 @@
+/* Kit: the shared pieces of the new layout (floating panels, square soft buttons, pills, the
+   window's own title bar). Written to be copied as is into the other Quack apps: it reads only
+   the colour names every app has (--text, --muted, --line, --surface-2, --surface-3, --accent)
+   and sets its own shape and size names under --kit-*. */
+
+:root {
+  /* Shape */
+  --kit-r-panel: 20px;
+  --kit-r-card: 18px;
+  --kit-r-btn: 10px;
+  --kit-r-pill: 999px;
+  --kit-shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.28);
+
+  /* The title bar: its height, and the size of each window button. */
+  --kit-titlebar-h: 44px;
+  --kit-wc-size: 30px;
+  --kit-close: #e5484d;
+}
+
+:root[data-theme="light"] {
+  --kit-shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+/* A square soft button: a light surface, a hairline and the icon in the middle. */
+.kit-icon-btn {
+  display: grid;
+  place-items: center;
+  width: var(--kit-wc-size);
+  height: var(--kit-wc-size);
+  border-radius: var(--kit-r-btn);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  transition:
+    color var(--t-fast, 150ms),
+    background var(--t-fast, 150ms),
+    border-color var(--t-fast, 150ms);
+}
+
+.kit-icon-btn:hover {
+  color: var(--text);
+  background: var(--surface-3);
+}
+
+.kit-icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A choice in a row of filters. */
+.kit-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: var(--kit-r-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.kit-pill.on {
+  background: var(--text);
+  color: var(--bg, #000);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+/* ---- Window controls: minimise, maximise or restore, and close ---- */
+
+.window-controls {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.window-controls .close:hover {
+  background: var(--kit-close);
+  border-color: transparent;
+  color: #fff;
+}
+
+/* The resize edge at the top of a frameless window (WindowEdges): invisible, above everything, and
+   thinner than the gap above the window buttons, so it never covers them. */
+.window-edge {
+  position: fixed;
+  top: 0;
+  height: var(--kit-edge, 5px);
+  z-index: 2147483000;
+}
+
+.window-edge.top {
+  left: 10px;
+  right: 10px;
+  cursor: ns-resize;
+}
+
+.window-edge.top-left,
+.window-edge.top-right {
+  width: 10px;
+  cursor: nwse-resize;
+}
+
+.window-edge.top-left {
+  left: 0;
+}
+
+.window-edge.top-right {
+  right: 0;
+  cursor: nesw-resize;
+}
+
+/* The bar of a screen that has no top bar of its own (the splash, the login): only the place to
+   drag the window from and its buttons. */
+.window-strip {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--kit-titlebar-h);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 10px;
+  z-index: 50;
+}
