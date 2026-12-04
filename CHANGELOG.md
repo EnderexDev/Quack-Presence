@@ -7,6 +7,8 @@ line under [Unreleased], and `npm run release` turns that section into the versi
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-04
+
 ### Changed
 - The tray panel is now a set of separate rounded panels: the current card with its switch and the card modes, the version, and a row of buttons at the bottom. The colours stay the same, and the chosen card mode is light instead of yellow.
 - The settings window is wider, with the Card, Comportamento and Projetos tabs as icons on a rail at the left and the card preview in view on every tab. It draws its own title bar with Minimizar and Fechar; Fechar turns red on hover and closes the window like Cancelar.
@@ -68,7 +70,8 @@ line under [Unreleased], and `npm run release` turns that section into the versi
 ### Added
 - Its own installer and automatic updates from GitHub, with an Update button in the tray panel.
 
-[Unreleased]: https://github.com/EnderexDev/Quack-Presence/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/EnderexDev/Quack-Presence/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/EnderexDev/Quack-Presence/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/EnderexDev/Quack-Presence/compare/v1.1.6...v1.2.0
 [1.1.6]: https://github.com/EnderexDev/Quack-Presence/compare/v1.1.5...v1.1.6
 [1.1.5]: https://github.com/EnderexDev/Quack-Presence/compare/v1.1.4...v1.1.5
