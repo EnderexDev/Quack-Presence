@@ -73,7 +73,7 @@ body.setupbody { background: var(--bg); }
 /* O painel (fundo, raio e sombra) vem de .panel em base.css; o caminho que perde o começo (.path)
    também. O filete entre as linhas fica aqui, já que o .panel não traz um */
 .setup-opts { flex: none; }
-.setup-row { min-height: 50px; padding: 8px 12px 8px 14px; }
+.setup-row { min-height: 50px; padding: 8px 14px; }
 .setup-row + .setup-row { border-top: 1px solid var(--line); }
 
 /* ---------- A ação: amarela, na largura do próprio texto ---------- */

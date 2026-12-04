@@ -1,20 +1,26 @@
-// The three screens end to end, in one run: the tray panel, Settings and its three tabs, Cancelar,
-// the installer and its close button. Each screen's steps live in its own scenario (tray.mjs,
-// settings.mjs, setup.mjs), which also runs alone; this one chains them on one app, as before the
-// split. Also records what the redesign needs to know about each window (styles, DWM attributes,
-// hit-test answers), into <out>/facts.json.
+// The three screens end to end, in one run: each screen's whole scenario, one after the other.
+// tray.mjs (the panel and every state the fake feed and the updater views give), settings.mjs (the
+// wide window, its three tabs, Salvar, Esc, Cancelar, the invalid config.json) and setup.mjs (the
+// installer, its controls and the layout-only states). Each starts and stops its own app, so a
+// screen never inherits another one's leftovers beyond config.json, which each scenario restores.
+// Each writes <out>/facts.json: master keeps them under the screen's name in one facts.json.
 import fs from "node:fs";
 import path from "node:path";
-import { settingsPart } from "./settings.mjs";
-import { setupPart } from "./setup.mjs";
-import { stopApp, trayPart } from "./tray.mjs";
+import settings from "./settings.mjs";
+import setup from "./setup.mjs";
+import tray from "./tray.mjs";
 
 export default async function master(b) {
   const facts = {};
-  const app = await b.startApp();
-  await trayPart(b, app, facts);
-  await settingsPart(b, app, facts);
-  await setupPart(b, facts);
-  await stopApp(b, app);
-  fs.writeFileSync(path.join(b.outDir, "facts.json"), JSON.stringify(facts, null, 2));
+  const file = path.join(b.outDir, "facts.json");
+  for (const [name, run] of [["tray", tray], ["settings", settings], ["setup", setup]]) {
+    b.log(`master: ${name}`);
+    await run(b);
+    try {
+      facts[name] = JSON.parse(fs.readFileSync(file, "utf8"));
+    } catch (error) {
+      facts[name] = { error: String(error) };
+    }
+  }
+  fs.writeFileSync(file, JSON.stringify(facts, null, 2));
 }
