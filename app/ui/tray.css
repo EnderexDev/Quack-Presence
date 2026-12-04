@@ -1,42 +1,58 @@
 /*
-  O painel da bandeja (tray.html), por cima de base.css. A janela é transparente e tem a altura do
-  painel (tray.js mede e o Rust ajusta), então o painel é a única coisa desenhada nela.
+  O painel da bandeja (tray.html), por cima de kit.css e base.css. A janela é transparente e tem a
+  altura do painel (tray.js mede e o Rust ajusta), então o painel é a única coisa desenhada nela.
+  Estilo novo (spec de 04/12/26): o fundo --bg com três painéis soltos em cima (o agora, a versão
+  e o rodapé). Sem sombra por fora: a janela é do tamanho exato do painel.
 */
 body.traybody { background: transparent; }
 
+/* overflow: a sombra dos painéis de dentro (.panel, .dock) não pode sair pelos cantos
+   transparentes da janela, senão vira sombra por fora */
 .tray {
-  display: flex; flex-direction: column; gap: 10px;
-  padding: 14px 12px 10px;
-  background: var(--panel); border: 1px solid var(--panel-line); border-radius: var(--r-lg);
+  display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+  padding: 10px;
+  background: var(--bg); border: 1px solid var(--panel-line); border-radius: var(--r-lg);
 }
 
-.tray .brand { padding: 0 4px 2px; }
+.tray .brand { gap: 11px; padding: 4px 6px 2px; }
+.tray .brand .logo { width: 36px; height: 36px; }
+.tray .wordmark { font-size: 20px; }
 
-/* O agora: o estado com o interruptor, o card como o Discord mostra e o modo */
-.now { display: flex; flex-direction: column; }
-.now > * { padding: 0 12px; }
+/* ---------- O agora: o estado com o interruptor, o card como o Discord mostra e o modo ---------- */
 /* O estado mais longo ("O programa não está respondendo") quebra em duas linhas em vez de cortar */
-.status { min-height: 44px; padding-block: 10px; font-weight: 600; font-size: 13px; line-height: 1.3; }
-/* O filete acima do card e do modo é o das linhas de um .sheet (base.css) */
-#card { padding: 12px; }
-/* O erro no lugar do card: alinhado com o texto do estado, logo abaixo dele */
-#card:has(> .note) { padding: 0 12px 12px 30px; border-top: 0; margin-top: -6px; }
-#card .note { margin: 0; font-size: 12.5px; color: var(--muted); }
-#modes { padding: 10px 12px 12px; }
-#modes .label { display: block; margin: 0 0 8px 2px; }
-/* Os modos ficam sempre numa linha só: o .seg de base.css quebra linha, aqui não. Até três, os
-   botões são os de base.css (larguras iguais). Com quatro ou mais (.many, tray.js) cada botão
-   cresce na proporção do nome, com letra e folga menores, e um nome que mesmo assim não caiba
-   termina em reticências, com o nome inteiro no title. */
-#modes .seg { flex-wrap: nowrap; border-radius: var(--r-pill); }
-#modes .seg button { border-radius: var(--r-pill); }
-#modes .seg.many button { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
-/* Cinco ou mais (.crowded): a folga quase some e a letra desce mais meio ponto */
-#modes .seg.crowded { gap: 1px; }
-#modes .seg.crowded button { padding: 0 3px; font-size: 11.5px; }
+.status { padding-bottom: 10px; font-weight: 600; font-size: 13px; line-height: 1.3; min-height: 48px; }
+/* O card logo abaixo do estado, sem filete entre os dois (o filete fica acima do modo) */
+#card { border-top: 0; padding-top: 2px; }
+/* O erro no lugar do card: alinhado com o texto do estado (14 da borda, 8 da bolinha, 10 de vão) */
+#card:has(> .note) { padding: 0 14px 12px 32px; margin-top: -4px; }
+#card .note { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+#modes { display: flex; flex-direction: column; gap: 8px; }
 
-.upd { padding: 10px 12px; min-height: 52px; }
+/* Os modos em pílulas, sempre numa linha só (o .pills de base.css quebra linha, aqui não). Cada
+   pílula tem a largura do nome, como no mockup. Com quatro (.many) a letra e a folga diminuem; com
+   cinco ou mais (.crowded) diminuem mais. Se mesmo assim não cabem, fitPills (tray.js) põe um teto
+   que corta só os nomes mais compridos, em reticências, com o nome inteiro no title da pílula */
+#modes .pills { flex-wrap: nowrap; }
+#modes .kit-pill { flex: none; min-width: 0; overflow: hidden; }
+#modes .kit-pill > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#modes .pills.many { gap: 4px; }
+#modes .pills.many .kit-pill { padding: 0 7px; font-size: 12px; }
+#modes .pills.crowded { gap: 3px; }
+#modes .pills.crowded .kit-pill { padding: 0 6px; font-size: 11.5px; }
 
-/* Configurações à esquerda; reconectar, os dois arquivos e sair à direita */
-.actions { display: flex; align-items: center; gap: 2px; padding: 2px 0 0; }
+/* ---------- A versão: o número grande, o Atualizar sozinho ao lado e o botão no canto ---------- */
+.upd { display: flex; flex-direction: column; gap: 8px; }
+/* O canto sem botão (cópia de dev, atualizando) guarda a altura do botão: o painel não pula */
+.upd .panel-head { min-height: 30px; }
+.ver-row { display: flex; align-items: flex-end; gap: 10px; min-width: 0; }
+/* O texto ao lado do número, alinhado pela base com ele */
+.ver-row .side { align-items: flex-end; gap: 1px; padding-bottom: 3px; font-size: 12px; color: var(--muted); text-align: right; white-space: nowrap; }
+.ver-row .side .hint { font-size: 11.5px; color: var(--faint); }
+.ver-row .tog { margin-bottom: 1px; }
+/* A mensagem do momento: versão nova achada, atualizando, procurando */
+.upd-msg { font-size: 12px; line-height: 1.35; color: var(--muted); }
+.upd-msg.new { color: var(--text); font-weight: 600; }
+
+/* ---------- O rodapé: Configurações à esquerda; reconectar, os dois arquivos e sair à direita ---------- */
+.actions { gap: 2px; padding: 8px; }
 .actions .sep { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }

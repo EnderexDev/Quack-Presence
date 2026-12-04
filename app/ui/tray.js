@@ -38,38 +38,73 @@ function render() {
   modes.replaceChildren();
   if (names.length) {
     const active = view.config.modoAtivo;
+    // Com quatro ou mais, a fila fica mais justa (tray.css); o title guarda o nome se um cortar
+    const size = names.length >= 5 ? " many crowded" : names.length === 4 ? " many" : "";
     modes.append(
       h("span", { class: "label" }, "Modo do card"),
-      // Com quatro ou mais, a linha fica mais justa (tray.css); o title guarda o nome se um cortar
-      h("div", { class: names.length >= 5 ? "seg many crowded" : names.length === 4 ? "seg many" : "seg" }, names.map((name) =>
-        h("button", { class: name === active ? "on" : "", title: name, onclick: () => setMode(name) }, name))));
+      h("div", { class: `pills caps${size}` }, names.map((name) =>
+        h("button", { type: "button", class: name === active ? "kit-pill on" : "kit-pill", title: name, onclick: () => setMode(name) },
+          h("span", {}, name)))));
   }
   modes.classList.toggle("hidden", !names.length);
+  fitPills();
   renderUpdate();
 }
 
-/** A versão e a atualização: a cópia instalada procura no GitHub; a de dev só mostra a versão */
+/**
+ * Os modos ficam numa linha só. Quando os nomes não cabem, só os mais compridos perdem o fim
+ * (reticências, com o nome inteiro no title) e os curtos ficam inteiros: o teto de largura é o
+ * maior C em que a soma de min(largura do nome, C) cabe na fila.
+ */
+function fitPills() {
+  const row = document.querySelector("#modes .pills");
+  if (!row) return;
+  const pills = [...row.children];
+  for (const pill of pills) pill.style.maxWidth = "";
+  const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+  let room = row.clientWidth - gap * (pills.length - 1);
+  const widths = pills.map((pill) => pill.getBoundingClientRect().width).sort((a, b) => a - b);
+  for (let i = 0; i < widths.length; i++) {
+    const left = widths.length - i;
+    if (widths[i] * left > room) {
+      const cap = Math.floor(room / left);
+      for (const pill of pills) pill.style.maxWidth = `${cap}px`;
+      return;
+    }
+    room -= widths[i];
+  }
+}
+
+/**
+ * A versão e a atualização: a cópia instalada procura no GitHub; a de dev só mostra a versão.
+ * O número grande é a versão; ao lado, o Atualizar sozinho (ou o aviso da cópia de dev); no canto,
+ * o Verificar ou o Atualizar; embaixo, a mensagem do momento (versão nova, atualizando, procurando).
+ */
 function renderUpdate() {
   const sozinho = view.config?.atualizarSozinho !== false;
   const auto = document.getElementById("updauto");
   auto.classList.toggle("off", !sozinho);
   auto.setAttribute("aria-checked", String(sozinho));
+  // Sem o config.json a chave não tem onde gravar: o interruptor e o nome dele somem juntos
   auto.classList.toggle("hidden", !view.instalado || !view.configOk);
-  const ver = document.getElementById("updver");
-  const nova = view.atualizacao;
-  ver.className = nova ? "sub new" : "sub";
+  document.getElementById("updside").classList.toggle("hidden", Boolean(view.instalado && !view.configOk));
   document.getElementById("updtxt").textContent = view.instalado ? "Atualizar sozinho" : "Cópia de desenvolvimento";
-  ver.textContent = view.atualizando
+  document.getElementById("updhint").classList.toggle("hidden", Boolean(view.instalado));
+  document.getElementById("updver").textContent = view.versao ?? "";
+
+  const nova = view.atualizacao;
+  const msg = document.getElementById("updmsg");
+  msg.textContent = view.atualizando
     ? `Atualizando para a ${nova}, volta em alguns segundos`
     : nova
       ? `Versão ${nova} disponível`
       : checking
         ? "Procurando versão nova..."
-        : view.instalado
-          ? `Versão ${view.versao ?? ""}`
-          : `Versão ${view.versao ?? ""}, não se atualiza`;
+        : "";
+  msg.classList.toggle("new", Boolean(nova));
+  msg.classList.toggle("hidden", !msg.textContent);
   // Com o automático ligado a versão nova entra sozinha; o botão é para quem desligou
-  document.getElementById("updnow").classList.toggle("hidden", !nova || sozinho || view.atualizando);
+  document.getElementById("updnow").classList.toggle("hidden", !nova || sozinho || Boolean(view.atualizando));
   // Verificar some quando já há versão achada: aí quem age é o Atualizar (ou o automático)
   const check = document.getElementById("updcheck");
   check.classList.toggle("hidden", !view.instalado || Boolean(nova) || Boolean(view.atualizando));
@@ -144,5 +179,6 @@ await start((next) => {
 await listen("tray-shown", () => {
   // O anel de foco do último clique não deve receber a próxima abertura
   document.activeElement?.blur();
+  fitPills();
   fit();
 });
