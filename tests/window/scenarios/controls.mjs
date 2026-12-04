@@ -77,6 +77,12 @@ export default async function controls(b) {
   await settings.shot("4-controls-close-hover");
   setWin.print("4-controls-close-hover.window");
 
+  // The focus ring stays --text, not the kit's --accent: a Tab first, so the focus that follows
+  // counts as keyboard focus (:focus-visible), on the maximise variant's close (never clicked)
+  await settings.key("Tab");
+  const ring = await settings.ev(`(() => { const e = document.querySelector("#bench-wc-max .close"); e.focus(); const s = getComputedStyle(e); const r = { visible: e.matches(":focus-visible"), color: s.outlineColor, style: s.outlineStyle }; e.blur(); return r; })()`);
+  b.expect("focus ring of a window button is --text, not yellow", ring.visible && ring.style === "solid" && ring.color === "rgb(246, 244, 238)", ring);
+
   // The shared pieces of base.css the screens will use, drawn once over the page: panel with
   // sections and a corner button, pills on <button>s (the chosen one light), big numbers on a span
   // and an input, the state pill and the dock
