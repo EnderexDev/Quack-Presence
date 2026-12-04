@@ -87,7 +87,7 @@ function renderUpdate() {
   auto.setAttribute("aria-checked", String(sozinho));
   // Sem o config.json a chave não tem onde gravar: o interruptor e o nome dele somem juntos
   auto.classList.toggle("hidden", !view.instalado || !view.configOk);
-  document.getElementById("updside").classList.toggle("hidden", view.instalado && !view.configOk);
+  document.getElementById("updside").classList.toggle("hidden", Boolean(view.instalado && !view.configOk));
   document.getElementById("updtxt").textContent = view.instalado ? "Atualizar sozinho" : "Cópia de desenvolvimento";
   document.getElementById("updhint").classList.toggle("hidden", Boolean(view.instalado));
   document.getElementById("updver").textContent = view.versao ?? "";

@@ -180,6 +180,19 @@ async function statesPart(b, app, tray) {
   const whole = (n) => l.pills.find((p) => p.name === n)?.cut === false;
   b.expect("5 modes: the short names stay whole, only the longest lose their end", whole("normal") && whole("foco") && !whole("apresentação longa"), JSON.stringify(l.pills));
 
+  // ---- the same 5 modes drawn while the panel is closed (the real start: fitPills runs hidden,
+  // then again on tray-shown), with another one active ----
+  const open = await app.windowOf(tray).catch(() => null);
+  if (open?.info().visible) await app.togglePanel();
+  b.expect("panel closed for the hidden draw", await b.waitUntil("panel closed", async () => !(await app.windowOf(tray)).info().visible, 5000).then(() => true, () => false));
+  fs.writeFileSync(cfgPath, JSON.stringify(withModes(["discreto", "normal", "completo", "apresentação longa", "foco"], "foco"), null, 2));
+  await b.waitUntil("5 modes redrawn hidden", () => tray.ev(`document.querySelector("#modes .kit-pill.on")?.title === "foco"`), 8000).catch(() => {});
+  l = await capture("5-modes-opened");
+  const whole2 = (n) => l.pills.find((p) => p.name === n)?.cut === false;
+  const rows2 = await tray.ev(`new Set([...document.querySelectorAll("#modes .kit-pill")].map((p) => Math.round(p.getBoundingClientRect().top))).size`);
+  b.expect("5 modes drawn hidden: one row, foco lit, short names whole, the longest cut",
+    rows2 === 1 && l.pills[4]?.on && whole2("normal") && whole2("foco") && !whole2("apresentação longa"), JSON.stringify(l.pills));
+
   // ---- config.json invalid: the switch and the modes go, the panel stays whole ----
   // No click while the file is broken: the bench's config line handler parses it unguarded
   fs.writeFileSync(cfgPath, "{ quebrado");
@@ -235,7 +248,7 @@ async function statesPart(b, app, tray) {
   // ---- Esc still hides the panel ----
   const win = await ensureOpen();
   await tray.key("Escape");
-  b.expect("Esc hides the panel", await b.waitUntil("panel hidden by Esc", () => !win.info().visible, 5000).then(() => true, () => false));
+  b.expect("Esc hides the panel", await b.waitUntil("panel hidden by Esc", () => !win.info().visible, 1500).then(() => true, () => false));
 }
 
 export default async function tray(b) {
