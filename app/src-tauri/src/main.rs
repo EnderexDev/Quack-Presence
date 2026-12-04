@@ -624,6 +624,23 @@ fn toggle_tray(app: &AppHandle, rect: (f64, f64, f64, f64)) {
     let _ = app.emit_to("tray", "tray-shown", ());
 }
 
+/**
+ * Só para a bancada de janelas (tests/window/run.mjs), que roda o app numa área de trabalho do
+ * Windows separada, onde não há barra de tarefas nem ícone da bandeja para clicar: abre ou fecha o
+ * painel como o clique no ícone, com um ícone de mentira no canto de baixo à direita do monitor.
+ * Sem QP_BENCH=1 no ambiente do processo, recusa e não faz nada.
+ */
+#[tauri::command]
+fn bench_toggle_panel(app: AppHandle) -> Result<(), String> {
+    if std::env::var("QP_BENCH").as_deref() != Ok("1") {
+        return Err("só na bancada de janelas".into());
+    }
+    let area = app.primary_monitor().ok().flatten().ok_or("sem monitor")?.work_area().clone();
+    let (right, bottom) = (area.position.x as f64 + area.size.width as f64, area.position.y as f64 + area.size.height as f64);
+    toggle_tray(&app, (right - 60.0, bottom + 8.0, 24.0, 24.0));
+    Ok(())
+}
+
 /** A pasta do presence.mjs: --dir, senão a pasta atual */
 fn dir_from_args(args: &[String]) -> PathBuf {
     args.iter()
@@ -857,7 +874,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shared)
-        .invoke_handler(tauri::generate_handler![get_view, send_config, reconnect, set_startup, update_now, check_update_now, open_file, show_settings, hide_window, tray_fit, quit])
+        .invoke_handler(tauri::generate_handler![get_view, send_config, reconnect, set_startup, update_now, check_update_now, open_file, show_settings, hide_window, tray_fit, quit, bench_toggle_panel])
         .setup(move |app| {
             // Sem menu nativo, como no Quack: o Windows abre ele sob o cursor, por cima da barra
             // de tarefas, e um jogo em tela cheia o cobre. Sair fica no painel.
