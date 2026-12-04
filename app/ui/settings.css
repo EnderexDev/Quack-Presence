@@ -34,6 +34,8 @@
 .big-title .dim { color: var(--faint); }
 
 /* ---------- Corpo: a prévia à esquerda, a aba à direita ---------- */
+/* A largura da janela (852) vem da coluna da direita: as cinco pílulas do Tipo de atividade, com a
+   folga do kit, pedem uns 420 numa linha só (Assistindo escolhida, em negrito, é a mais larga) */
 .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px; }
 .side { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
 /* Nas abas Card e Comportamento a coluna inteira rola quando não cabe; em Projetos rola só a lista */
@@ -77,13 +79,6 @@ label.field { cursor: pointer; }
 .metric .sub { font-size: 12px; line-height: 1.35; color: var(--muted); }
 .metric .sub.fix { color: var(--danger-text); }
 .metric:has(.sub.fix) input.big-num { border-bottom-color: color-mix(in srgb, var(--danger) 70%, transparent); }
-
-/* ---------- Tipo de atividade: as cinco pílulas numa linha só ---------- */
-/* Com a folga do kit (14) elas somam uns 420 e a coluna tem 376: Competindo caía sozinha na
-   segunda linha. Com 9 de folga e 5 de vão a fila mais larga (Competindo escolhida, em negrito)
-   fica em uns 366; a letra e a altura são as do kit, como no Modo do card */
-.pills.types { gap: 5px; }
-.pills.types .kit-pill { padding: 0 9px; }
 
 /* ---------- Pílulas pequenas (a lista de projetos) ---------- */
 .pills.small { flex: none; gap: 4px; }

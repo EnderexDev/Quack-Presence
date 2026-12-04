@@ -16,7 +16,7 @@
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-gpu",
         "title": "Quack Presence",
         "url": "settings.html",
-        "width": 800,
+        "width": 852,
         "height": 556,
         "decorations": false,
         "resizable": false,

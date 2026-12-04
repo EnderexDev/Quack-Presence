@@ -1,7 +1,7 @@
 // Proof, on the bench desktop, of tests/window/try-new-exe.ps1 (the command for a test by hand):
 // it runs the script as written, with the bench's exe copy and a root inside the run folder, and
 // only looks (no page is driven, nothing clicked: this process has no IPC guard). Checks: the copy
-// starts and stays up with no presence.mjs, its Settings window shows (800 x 556 logical, no
+// starts and stays up with no presence.mjs, its Settings window shows (852 x 556 logical, no
 // Windows frame), its WebView2 data folder is under the root, it starts no node, Enter closes it,
 // and the script reports the Run key unchanged (TRY_CLOSE=kill: the window closed instead). run.mjs then checks the installed copy untouched.
 import { spawn } from "node:child_process";
@@ -29,7 +29,7 @@ export default async function tryProof(b) {
     const info = b.tool("info", settings.hwnd);
     const scale = info.dpi / 96;
     b.expect("Settings shows on start (--settings)", info.visible, `${info.rect.w}x${info.rect.h} at ${info.dpi} dpi, title ${settings.title}`);
-    b.expect("Settings is 800 x 556 logical with no Windows frame", Math.abs(info.client.w - 800 * scale) <= 2 && Math.abs(info.client.h - 556 * scale) <= 2, JSON.stringify({ rect: info.rect, client: info.client }));
+    b.expect("Settings is 852 x 556 logical with no Windows frame", Math.abs(info.client.w - 852 * scale) <= 2 && Math.abs(info.client.h - 556 * scale) <= 2, JSON.stringify({ rect: info.rect, client: info.client }));
     const r = b.tool("print", settings.hwnd, path.join(b.outDir, "try-settings.png"), 2);
     b.expect("Settings capture not blank", r.ok && r.colours > 4, `${r.colours} colours`);
 

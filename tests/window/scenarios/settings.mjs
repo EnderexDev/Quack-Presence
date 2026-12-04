@@ -10,7 +10,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { stopApp } from "./tray.mjs";
 
-const W = 800;
+// 852: the five Tipo de atividade pills on one line at the kit's spacing (about 420 with the widest,
+// Assistindo, chosen) in the right column, with about 8 to spare; a multiple of 4, whole pixels at 125%
+const W = 852;
 // 556: Comportamento with the three numbers corrected (three hints) still fits without scrolling
 const H = 556;
 const BASE_PROJECTS = ["Quack Presence", "Anime Astral", "Quackify", "No project"];
@@ -167,6 +169,14 @@ export async function settingsPart(b, app, facts) {
   };
   fits(facts.settingsLayout.card, "Card");
   b.expect("Card: the tab's panels fit without scrolling", !facts.settingsLayout.card.side.overflows, facts.settingsLayout.card.side);
+  // Both pill rows at the kit's own spacing (pill padding 14, gap 6): the type row was once tightened
+  // to 9 and 5 to fit, and looked smaller than Modo do card beside it
+  const spacing = await settings.ev(`(() => {
+    const of = (row) => { const p = getComputedStyle(document.querySelector(row + " .kit-pill")), r = getComputedStyle(document.querySelector(row)); return { padL: p.paddingLeft, padR: p.paddingRight, gap: r.columnGap, rowGap: r.rowGap, font: p.fontSize, height: p.height }; };
+    return { modes: of(".modes"), types: of(".types") };
+  })()`);
+  facts.settingsLayout.pillSpacing = spacing;
+  b.expect("Modo do card and Tipo de atividade: same pill padding and gap, the kit's (14 and 6)", JSON.stringify(spacing.modes) === JSON.stringify(spacing.types) && spacing.types.padL === "14px" && spacing.types.padR === "14px" && spacing.types.gap === "6px", spacing);
   // The five activity types on one line with no name cut, whichever is chosen (the chosen one is
   // bold, so wider): once Competindo wrapped alone onto a second line
   const typeRow = {};
@@ -179,7 +189,11 @@ export async function settingsPart(b, app, facts) {
     })()`);
   }
   facts.settingsLayout.typeRow = typeRow;
-  b.expect("Tipo de atividade: five pills on one line inside the panel, no name cut, with each one chosen", Object.keys(typeRow).length === 5 && Object.values(typeRow).every((t) => t.pills === 5 && t.rows === 1 && t.slack >= 0 && t.cut.length === 0), typeRow);
+  b.log("type row slack", JSON.stringify(Object.fromEntries(Object.entries(typeRow).map(([k, t]) => [k, t.slack]))));
+  b.expect("Tipo de atividade: five pills on one line inside the panel with a few pixels to spare, no name cut, with each one chosen", Object.keys(typeRow).length === 5 && Object.values(typeRow).every((t) => t.pills === 5 && t.rows === 1 && t.slack >= 4 && t.cut.length === 0), typeRow);
+  // The tightest row: Assistindo chosen (bold, the widest)
+  await settings.click(`.types .kit-pill[data-value="assistindo"]`);
+  await capture(b, settings, "2-settings-1b-card-assistindo");
 
   // A pill, another pill and a toggle; the preview follows each one
   const modes = await settings.ev(`[...document.querySelectorAll(".modes .kit-pill")].map((p) => [p.dataset.value, p.classList.contains("on")])`);
@@ -367,6 +381,8 @@ export async function settingsPart(b, app, facts) {
     b.expect("invalid config.json: the strip stays with its controls and drag region", broken.crumb === "Quack Presence / config.json" && JSON.stringify(broken.controls) === '["Minimizar","Fechar"]' && broken.drag === "deep" && !broken.pill && broken.title === "config.json não abriu", broken);
     await capture(b, settings, "2-settings-8-config-invalido");
     facts.settingsLayout.broken = await layout(settings);
+    const lb = facts.settingsLayout.broken;
+    b.expect("invalid config.json: nothing outside the window and no text cut", lb.outside.length === 0 && lb.cut.length === 0, { outside: lb.outside, cut: lb.cut });
   } finally {
     fs.writeFileSync(cfgPath, good);
   }
