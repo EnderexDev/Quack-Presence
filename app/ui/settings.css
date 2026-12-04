@@ -52,7 +52,8 @@
 .note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
 
 /* ---------- Linhas ---------- */
-.field { min-height: 48px; padding: 9px 14px; }
+/* 46 e 8: a aba Comportamento cabe nos 540 da janela com uns pixels de folga, sem rolar */
+.field { min-height: 46px; padding: 8px 14px; }
 .field .title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field .sub { margin-top: 1px; }
 label.field { cursor: pointer; }
