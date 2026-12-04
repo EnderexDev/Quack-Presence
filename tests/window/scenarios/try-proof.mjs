@@ -29,7 +29,9 @@ export default async function tryProof(b) {
     const info = b.tool("info", settings.hwnd);
     const scale = info.dpi / 96;
     b.expect("Settings shows on start (--settings)", info.visible, `${info.rect.w}x${info.rect.h} at ${info.dpi} dpi, title ${settings.title}`);
-    b.expect("Settings is 852 x 556 logical with no Windows frame", Math.abs(info.client.w - 852 * scale) <= 2 && Math.abs(info.client.h - 556 * scale) <= 2, JSON.stringify({ rect: info.rect, client: info.client }));
+    // The client starting at the window's top (a native caption would put it about 38 px lower) is
+    // what proves no Windows frame; the client size alone would pass with one
+    b.expect("Settings is 852 x 556 logical with no Windows frame", Math.abs(info.client.w - 852 * scale) <= 2 && Math.abs(info.client.h - 556 * scale) <= 2 && info.client.y - info.rect.y <= 8 * scale, JSON.stringify({ rect: info.rect, client: info.client, clientTop: info.client.y - info.rect.y }));
     const r = b.tool("print", settings.hwnd, path.join(b.outDir, "try-settings.png"), 2);
     b.expect("Settings capture not blank", r.ok && r.colours > 4, `${r.colours} colours`);
 
