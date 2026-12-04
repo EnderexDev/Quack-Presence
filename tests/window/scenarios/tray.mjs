@@ -76,10 +76,18 @@ async function statesPart(b, app, tray) {
   const ensureOpen = async () => {
     const w = await app.windowOf(tray).catch(() => null);
     if (w && w.info().visible) return w;
-    await app.togglePanel();
+    // The panel hides when it loses focus, and toggle_tray ignores an open within 300 ms of that
+    // hide (the icon click that closed it): open again, every 500 ms, only while it is closed
+    b.log("tray panel was closed (focus lost): opening it again");
+    let last = 0;
     return b.waitUntil("tray panel visible again", async () => {
       const x = await app.windowOf(tray).catch(() => null);
-      return x && x.info().visible ? x : null;
+      if (x && x.info().visible) return x;
+      if (Date.now() - last > 500) {
+        last = Date.now();
+        await app.togglePanel();
+      }
+      return null;
     });
   };
 
@@ -162,7 +170,7 @@ async function statesPart(b, app, tray) {
   await b.waitUntil("4 modes", async () => (await tray.ev(`document.querySelectorAll("#modes .kit-pill").length`)) === 4, 8000).catch(() => {});
   l = await capture("4-modes");
   b.expect("4 modes: one row, middle one lit", l.pills.length === 4 && l.pills[2].on, JSON.stringify(l.pills));
-  b.expect("4 modes: at most two names cut, the short ones whole", l.pills.filter((p) => p.cut).length <= 2 && !l.pills.find((p) => p.name === "normal").cut, JSON.stringify(l.pills));
+  b.expect("4 modes: every name whole", l.pills.every((p) => !p.cut), JSON.stringify(l.pills));
   fs.writeFileSync(cfgPath, JSON.stringify(withModes(["discreto", "normal", "completo", "apresentação longa", "foco"], "completo"), null, 2));
   await b.waitUntil("5 modes", async () => (await tray.ev(`document.querySelectorAll("#modes .kit-pill").length`)) === 5, 8000).catch(() => {});
   l = await capture("5-modes");

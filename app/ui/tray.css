@@ -36,9 +36,9 @@ body.traybody { background: transparent; }
 #modes .kit-pill { flex: none; min-width: 0; overflow: hidden; }
 #modes .kit-pill > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #modes .pills.many { gap: 4px; }
-#modes .pills.many .kit-pill { padding: 0 9px; font-size: 12px; }
+#modes .pills.many .kit-pill { padding: 0 7px; font-size: 12px; }
 #modes .pills.crowded { gap: 3px; }
-#modes .pills.crowded .kit-pill { padding: 0 7px; font-size: 11.5px; }
+#modes .pills.crowded .kit-pill { padding: 0 6px; font-size: 11.5px; }
 
 /* ---------- A versão: o número grande, o Atualizar sozinho ao lado e o botão no canto ---------- */
 .upd { display: flex; flex-direction: column; gap: 8px; }
