@@ -10,7 +10,8 @@ import path from "node:path";
 import { stopApp } from "./tray.mjs";
 
 const W = 800;
-const H = 540;
+// 556: Comportamento with the three numbers corrected (three hints) still fits without scrolling
+const H = 556;
 const BASE_PROJECTS = ["Quack Presence", "Anime Astral", "Quackify", "No project"];
 
 /** Opens Settings from the panel (opening the panel first when it is closed) and waits for its window */
@@ -74,11 +75,9 @@ const layout = (settings) =>
     const box = (e) => e ? (({ top, bottom, left, right, width, height }) => ({ top: Math.round(top), bottom: Math.round(bottom), left: Math.round(left), right: Math.round(right), width: Math.round(width), height: Math.round(height) }))(e.getBoundingClientRect()) : null;
     const rows = (sel) => new Set([...document.querySelectorAll(sel)].map((e) => Math.round(e.getBoundingClientRect().top))).size;
     const side = q(".side"), card = q(".card-panel"), list = q(".list");
-    // The preview lines end in an ellipsis on purpose (Discord cuts them too): logged apart, not a failure
     const cutBy = (sel) => [...document.querySelectorAll(sel)]
       .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim().slice(0, 40));
-    const cut = cutBy(".field .title, .crumb, .big-title, .presence b, .foot-note, .kit-pill, .btn, .metric .label, .metric .sub");
-    const previewCut = cutBy(".presence .ln");
+    const cut = cutBy(".field .title, .crumb, .big-title, .presence b, .presence .ln, .foot-note, .kit-pill, .btn, .metric .label, .metric .sub");
     // Rows of a list scrolled out of view are inside the window: only what no scroller holds counts
     const outside = [...document.querySelectorAll("#root *")].filter((e) => !e.closest(".scroll")).filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5); }).map((e) => e.className || e.tagName).slice(0, 8);
     return {
@@ -88,7 +87,9 @@ const layout = (settings) =>
       list: list && { scroll: list.scrollHeight, client: list.clientHeight, overflows: list.scrollHeight > list.clientHeight + 1 },
       dock: box(q(".dock")), strip: box(q(".strip")), rail: box(q(".rail")), body: box(q(".body")),
       pillRows: { modes: rows(".modes .kit-pill"), types: rows(".types .kit-pill") },
-      cut, previewCut, outside,
+      // Room left under the last panel of the right column (negative: it scrolls)
+      slack: side && side.lastElementChild ? Math.round(side.getBoundingClientRect().bottom - side.lastElementChild.getBoundingClientRect().bottom) : null,
+      cut, outside,
     };
   })()`);
 
@@ -184,6 +185,13 @@ export async function settingsPart(b, app, facts) {
   await settings.click(`button[role=switch][aria-label="Timer"]`);
   const timer = { before: timerBefore, after: await settings.exists("#preview .time"), checked: await settings.ev(`document.querySelector('button[role=switch][aria-label="Timer"]').getAttribute("aria-checked")`) };
   b.expect("Timer toggle off: the preview loses the time line", timer.before === true && timer.after === false && timer.checked === "false", timer);
+  // The last {campo} of the longest line (agentes, in completo) is on screen: its toggle shows in the preview
+  const agentesBefore = await settings.ev(`[...document.querySelectorAll("#preview .tpl")].find((x) => x.textContent === "agentes")?.className`);
+  await settings.click(`button[role=switch][aria-label="Nº de tarefas"]`);
+  const agentesAfter = await settings.ev(`(() => { const x = [...document.querySelectorAll("#preview .tpl")].find((x) => x.textContent === "agentes"); const p = document.querySelector(".card-panel").getBoundingClientRect(); const r = x?.getBoundingClientRect(); return x && { cls: x.className, inside: r.right <= p.right - 13 && r.width > 0 }; })()`);
+  b.expect("Nº de tarefas on: the last chip of the completo line lights up, inside the panel", agentesBefore === "tpl off" && agentesAfter?.cls === "tpl" && agentesAfter.inside, { agentesBefore, agentesAfter });
+  facts.settingsLayout.cardChanged = await layout(settings);
+  b.expect("Card in completo: no preview line cut and the preview panel does not overflow", facts.settingsLayout.cardChanged.cut.length === 0 && !facts.settingsLayout.cardChanged.card.overflows, facts.settingsLayout.cardChanged);
   await capture(b, settings, "2-settings-2-card-changed");
 
   // ---------- Comportamento: big numbers, the clamp, a field kept across a new state ----------
@@ -214,6 +222,19 @@ export async function settingsPart(b, app, facts) {
   const bad = await settings.ev(`(() => { const i = document.querySelector('input[data-key="ausenteMinutos"]'); const s = i.closest(".metric").querySelector(".sub"); return { value: i.value, hint: s.textContent, fix: s.classList.contains("fix") }; })()`);
   b.expect("an unreadable number goes back with 'Número inválido: voltou para 5'", bad.value === "5" && bad.hint === "Número inválido: voltou para 5" && bad.fix, bad);
 
+  // 9999 seconds is past 3600: the row with no hint grows a line, and the tab must still fit
+  await settings.click(`input[data-key="intervaloSegundos"]`);
+  await settings.ev(`document.querySelector('input[data-key="intervaloSegundos"]').select()`);
+  await settings.send("Input.insertText", { text: "9999" });
+  await settings.ev(`document.activeElement.blur()`);
+  const clamp2 = await settings.ev(`(() => { const i = document.querySelector('input[data-key="intervaloSegundos"]'); const s = i.closest(".metric").querySelector(".sub"); return { value: i.value, hint: s.textContent, fix: s.classList.contains("fix"), hidden: s.classList.contains("hidden") }; })()`);
+  b.expect("9999 seconds clamped to 3600 with its hint", clamp2.value === "3600" && clamp2.hint === "Ajustado para 3600: vai de 3 a 3600" && clamp2.fix && !clamp2.hidden, clamp2);
+  facts.settingsLayout.comportamentoClamped = await layout(settings);
+  b.log("layout comportamento clamped", JSON.stringify(facts.settingsLayout.comportamentoClamped));
+  fits(facts.settingsLayout.comportamentoClamped, "Comportamento with three hints");
+  b.expect("Comportamento with three hints: still fits without scrolling", !facts.settingsLayout.comportamentoClamped.side.overflows && facts.settingsLayout.comportamentoClamped.slack >= 0, { side: facts.settingsLayout.comportamentoClamped.side, slack: facts.settingsLayout.comportamentoClamped.slack });
+  await capture(b, settings, "2-settings-4-comportamento-clamp");
+
   // A number typed and not committed survives a new state (the pill changes, a T3 project arrives)
   await settings.click(`input[data-key="intervaloSegundos"]`);
   await settings.ev(`document.querySelector('input[data-key="intervaloSegundos"]').select()`);
@@ -226,7 +247,6 @@ export async function settingsPart(b, app, facts) {
   b.expect("the clamp hint survived the new state too", (await settings.text(`.metric:has([data-key="ociosoMinutos"]) .sub`)) === "Ajustado para 240: vai de 1 a 240");
   delete app.status.card;
   await b.waitUntil("pill back to No Discord", async () => (await settings.text("#pill")) === "No Discord", 10000);
-  await capture(b, settings, "2-settings-4-comportamento-clamp");
 
   // ---------- Projetos: the new project, the list scrolling inside its panel ----------
   await settings.click(`.tabs button[data-tab="2"]`);
@@ -265,7 +285,7 @@ export async function settingsPart(b, app, facts) {
   b.expect("Salvar shows Salvo", toast === "Salvo", toast);
   // ausenteMinutos was touched by the unreadable "-" (it came back to 5): touched counts, as before the redesign
   b.expect("Salvar sends only the touched keys", JSON.stringify(Object.keys(patch).sort()) === JSON.stringify(["ausenteMinutos", "intervaloSegundos", "modoAtivo", "mostrar", "ociosoMinutos", "projetos", "tipo"]), patch);
-  b.expect("with the values the form had", patch.modoAtivo === pick && patch.ausenteMinutos === 5 && patch.tipo === "ouvindo" && patch.ociosoMinutos === 240 && patch.intervaloSegundos === 77 && JSON.stringify(patch.mostrar) === '{"timer":false}' && JSON.stringify(patch.projetos) === JSON.stringify({ [target]: { ignorar: true } }), patch);
+  b.expect("with the values the form had", patch.modoAtivo === pick && patch.ausenteMinutos === 5 && patch.tipo === "ouvindo" && patch.ociosoMinutos === 240 && patch.intervaloSegundos === 77 && JSON.stringify(Object.entries(patch.mostrar ?? {}).sort()) === '[["agentes",true],["timer",false]]' && JSON.stringify(patch.projetos) === JSON.stringify({ [target]: { ignorar: true } }), patch);
 
   // ---------- Minimise: the window minimises, never maximises ----------
   await settings.click(`.strip .window-controls button[aria-label="Minimizar"]`);

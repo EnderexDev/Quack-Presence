@@ -43,7 +43,11 @@
 
 /* A prévia do card e o modo, em todas as abas */
 .card-panel { display: flex; flex-direction: column; gap: 14px; padding: 14px; min-height: 0; }
+.card-panel .presence { align-items: flex-start; }
 .card-panel .presence img { width: 72px; height: 72px; }
+/* O painel tem 300 de largura: uma linha comprida do modo (o completo) quebra em vez de perder o
+   fim, e todo {campo} fica à vista para o interruptor dele mostrar o efeito */
+.card-panel .presence .ln { white-space: normal; overflow: visible; }
 .pick { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
 /* Um rótulo com uma nota embaixo, no topo de um painel */
@@ -52,7 +56,7 @@
 .note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
 
 /* ---------- Linhas ---------- */
-/* 46 e 8: a aba Comportamento cabe nos 540 da janela com uns pixels de folga, sem rolar */
+/* 46 e 8: a aba Comportamento cabe nos 556 da janela sem rolar, mesmo com os três avisos de número corrigido */
 .field { min-height: 46px; padding: 8px 14px; }
 .field .title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field .sub { margin-top: 1px; }
@@ -68,6 +72,8 @@ label.field { cursor: pointer; }
 
 /* ---------- Números grandes (o .metric e o input.big-num vêm do base.css) ---------- */
 .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+/* Um número sozinho (o intervalo) usa a linha inteira: o aviso de valor corrigido cabe numa linha */
+.metrics > :only-child { grid-column: 1 / -1; }
 .metric .sub { font-size: 12px; line-height: 1.35; color: var(--muted); }
 .metric .sub.fix { color: var(--danger-text); }
 .metric:has(.sub.fix) input.big-num { border-bottom-color: color-mix(in srgb, var(--danger) 70%, transparent); }
