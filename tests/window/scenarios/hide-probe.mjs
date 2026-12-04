@@ -59,7 +59,22 @@ export default async function hideProbe(b) {
   const pageFocus = () => tray.ev(`({ hasFocus: document.hasFocus(), active: document.activeElement ? (document.activeElement.id || document.activeElement.className || document.activeElement.tagName) : null })`);
 
   const rows = [];
-  async function trial(action, i, run) {
+  const cfgNow = () => {
+    try {
+      return JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    } catch {
+      return {};
+    }
+  };
+  /** What the action did, read after the 3 s: the state line, the switch and config.json */
+  const effectNow = async () => ({
+    estado: await tray.text("#estado"),
+    switchChecked: await tray.ev(`document.getElementById("ativo").getAttribute("aria-checked")`),
+    modeOn: await tray.ev(`document.querySelector("#modes button.on")?.title ?? null`),
+    cfgModo: cfgNow().modoAtivo,
+    cfgAtivo: cfgNow().ativo,
+  });
+  async function trial(action, i, run, took) {
     await openPanel();
     const before = { ...(await pageFocus()), fg: b.inputState() };
     const t0 = Date.now();
@@ -72,8 +87,11 @@ export default async function hideProbe(b) {
     await b.sleep(1500);
     const at30 = await visibleNow();
     const ev = await events(t0);
+    const effect = await effectNow();
+    const tookOk = took ? took(effect, note) : true;
+    b.expect(`${action} #${i}: the action took effect`, tookOk, JSON.stringify(effect));
     const row = {
-      action, i, note,
+      action, i, note, effect, tookOk,
       before: { hasFocus: before.hasFocus, active: before.active, panelForeground: before.fg.foreground === trayHwnd, fgPid: before.fg.foregroundPid },
       visibleAt1500: at15, visibleAt3000: at30,
       fgAt1500: { panelForeground: fg15.foreground === trayHwnd, fgPid: fg15.foregroundPid, fg: fg15.foreground },
@@ -87,17 +105,18 @@ export default async function hideProbe(b) {
     // A mode button that is not the active one
     await trial("mode", i, async () => {
       const target = await tray.ev(`(() => { const all = [...document.querySelectorAll("#modes button")]; const k = all.findIndex((x) => !x.classList.contains("on")); return k + 1; })()`);
+      const name = await tray.ev(`document.querySelector("#modes button:nth-child(${target})").title`);
       await tray.click(`#modes button:nth-child(${target})`);
-      return `button ${target}`;
-    });
+      return name;
+    }, (e, name) => e.modeOn === name && e.cfgModo === name);
     await trial("switch-off", i, async () => {
       await tray.click("#ativo");
       return "";
-    });
+    }, (e) => e.switchChecked === "false" && e.cfgAtivo === false && e.estado === "Desligado, sem card no Discord");
     await trial("switch-on", i, async () => {
       await tray.click("#ativo");
       return "";
-    });
+    }, (e) => e.switchChecked === "true" && e.cfgAtivo === true && e.estado === "Card no Discord");
     // config.json rewritten from outside: another mode active; the poll (2 s) emits the new view
     await trial("config-rewrite", i, async () => {
       const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
@@ -105,13 +124,13 @@ export default async function hideProbe(b) {
       fs.writeFileSync(cfgPath, JSON.stringify({ ...cfg, modoAtivo: next }, null, 2));
       const seen = await b.waitUntil("rewrite reached the page", () => tray.ev(`document.querySelector("#modes button.on")?.title === ${JSON.stringify(next)}`), 5000).then(() => true, () => false);
       return `${next} drawn ${seen}`;
-    });
+    }, (e, note) => note.endsWith("drawn true") && e.modeOn === note.split(" ")[0] && e.cfgModo === note.split(" ")[0]);
     // A new view emitted to the page with nothing clicked (the estado changes, so it redraws)
     await trial("view-emit", i, async () => {
       await tray.ev(`(async () => { const v = await window.__TAURI__.core.invoke("get_view"); await window.__TAURI__.event.emit("view", { ...v, estado: "Sonda ${i}" }); return true; })()`);
       const seen = await b.waitUntil("emitted view drawn", async () => (await tray.text("#estado")) === `Sonda ${i}`, 3000).then(() => true, () => false);
       return `drawn ${seen}`;
-    });
+    }, (e) => e.estado === `Sonda ${i}`);
     // Back to the real view, then nothing at all: the control
     await tray.ev(`(async () => { await window.__TAURI__.event.emit("view", await window.__TAURI__.core.invoke("get_view")); return true; })()`);
     await trial("idle", i, async () => "");
@@ -148,9 +167,11 @@ export default async function hideProbe(b) {
   const version = await tray.ev(`window.__TAURI__.core.invoke("get_view").then((v) => v.versao)`);
   const exeSha = (await import("node:crypto")).createHash("sha256").update(fs.readFileSync(app.child.spawnfile)).digest("hex");
   b.log(`EXE ${exeSha} version ${version} modes ${marker}`);
+  const allEvents = await tray.ev("window.__probe");
+  b.log(`focus events on file: ${allEvents.length}, first ${JSON.stringify(allEvents[0] ?? null)}`);
   b.log("SUMMARY " + JSON.stringify(summary));
   b.log(`reopens by the probe between trials: ${reopens}`);
-  fs.writeFileSync(path.join(b.outDir, "hide-probe.json"), JSON.stringify({ exeSha, version, marker, summary, reopens, control, rows }, null, 2));
+  fs.writeFileSync(path.join(b.outDir, "hide-probe.json"), JSON.stringify({ exeSha, version, marker, summary, reopens, control, allEvents, rows }, null, 2));
   b.expect("probe ran every trial", rows.length === TRIALS * 6, `${rows.length} rows`);
   await app.stop();
 }
