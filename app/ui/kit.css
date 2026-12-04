@@ -1,7 +1,11 @@
 /* Kit: the shared pieces of the new layout (floating panels, square soft buttons, pills, the
    window's own title bar). Written to be copied as is into the other Quack apps: it reads only
-   the colour names every app has (--text, --muted, --line, --surface-2, --surface-3, --accent)
-   and sets its own shape and size names under --kit-*. */
+   the colour names every app has (--text, --muted, --line, --surface-2, --surface-3, --bg) and
+   sets its own shape and size names under --kit-*. It needs no reset of the app's: its buttons
+   carry their own box-sizing, padding, font and cursor.
+
+   The app sets, where it sets its own colours for a light theme: --kit-shadow-color (the panels'
+   shadow; the default is for a dark theme). */
 
 :root {
   /* Shape */
@@ -9,7 +13,7 @@
   --kit-r-card: 18px;
   --kit-r-btn: 10px;
   --kit-r-pill: 999px;
-  --kit-shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --kit-shadow-color: rgba(0, 0, 0, 0.28);
 
   /* The title bar: its height, and the size of each window button. */
   --kit-titlebar-h: 44px;
@@ -17,12 +21,21 @@
   --kit-close: #e5484d;
 }
 
-:root[data-theme="light"] {
-  --kit-shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.1);
+/* A floating panel's corners and shadow. The colour is read here, on the panel, so a light theme
+   set on any ancestor (a class, an attribute, a media query) reaches it. */
+.kit-panel {
+  border-radius: var(--kit-r-panel);
+  box-shadow: 0 10px 30px var(--kit-shadow-color);
 }
 
 /* A square soft button: a light surface, a hairline and the icon in the middle. */
 .kit-icon-btn {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
   display: grid;
   place-items: center;
   width: var(--kit-wc-size);
@@ -42,13 +55,21 @@
   background: var(--surface-3);
 }
 
-.kit-icon-btn:focus-visible {
-  outline: 2px solid var(--accent);
+/* The text colour: the one colour with full contrast on every app's background, light or dark
+   (an accent like yellow on cream is about 1.6:1). */
+.kit-icon-btn:focus-visible,
+.kit-pill:focus-visible {
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
 /* A choice in a row of filters. */
 .kit-pill {
+  box-sizing: border-box;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
   display: inline-flex;
   align-items: center;
   height: 30px;
@@ -79,6 +100,21 @@
   background: var(--kit-close);
   border-color: transparent;
   color: #fff;
+}
+
+/* While a full-window overlay is open (useWindowModal), the bar's drag area and the window
+   buttons again, above every overlay (WindowLayer). Below the resize edge. */
+.window-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  pointer-events: none;
+}
+
+.window-layer-drag,
+.window-layer-controls {
+  position: fixed;
+  pointer-events: auto;
 }
 
 /* The resize edge at the top of a frameless window (WindowEdges): invisible, above everything, and

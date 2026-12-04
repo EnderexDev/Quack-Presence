@@ -1,6 +1,9 @@
-// The three facts the title bar redesign needs, measured on today's windows (written to
-// <out>/facts.json). Messages go to the bench's own windows only; nothing here is real input.
-//   1. What Settings' native X does (WM_SYSCOMMAND SC_CLOSE, the message the X sends).
+// The three facts the title bar redesign was planned from, measured on the windows as they are
+// now (written to <out>/facts.json). Since the redesign every window is undecorated: Settings has
+// no native title bar or X any more, only the page's strip and the kit's buttons, so 1 and the
+// native half of 2 send the messages a native caption would, to the window as it is today.
+// Messages go to the bench's own windows only; nothing here is real input.
+//   1. What Settings does with WM_SYSCOMMAND SC_CLOSE (the message a native X sends).
 //   2. Whether a drag-region double click maximises a window with resizable/maximizable false:
 //      the page-side path (the command drag.js calls on a double click) and the native caption one.
 //   3. What decorations: false takes away: styles, DWM frame, border, corners, per window.
@@ -28,9 +31,9 @@ export default async function facts(b) {
   await settings.waitFor(".tabs button");
   let setWin = await b.waitUntil("settings", async () => { const w = await app.windowOf(settings).catch(() => null); return w && w.info().visible ? w : null; });
   const si = setWin.info();
-  out.settings = { conf: "decorations true, resizable false, maximizable false", ...frameOf(si) };
+  out.settings = { conf: "decorations false, resizable false, maximizable false", ...frameOf(si) };
 
-  // Fact 2, native caption: a double click on Settings' title bar
+  // Fact 2, native caption: a caption double click sent to the top band of Settings (no native title bar now)
   const captionY = Math.round((si.client.y - si.rect.y) / 2);
   setWin.captionDoubleClick(si.rect.w / 2, captionY);
   await b.sleep(400);
@@ -41,7 +44,7 @@ export default async function facts(b) {
   out.fact2.settingsToggleMaximizeCommand += `, maximized after: ${setWin.info().maximized}`;
   b.expect("Settings does not maximise on a caption double click or the drag-region command", !setWin.info().maximized);
 
-  // Fact 1: the native X
+  // Fact 1: the message of a native X (the page's own Fechar is checked in settings.mjs)
   setWin.sysClose();
   await b.sleep(800);
   out.fact1 = { windowAfterNativeX: setWin.exists() ? setWin.info() : "destroyed", pageAfter: (await app.hasPage("settings.html")) ? "still loaded" : "gone", appAlive: app.alive };
@@ -68,7 +71,7 @@ export default async function facts(b) {
   await b.sleep(400);
   out.fact2.installerToggleMaximizeCommand += `, maximized after: ${spWin.info().maximized}`;
   b.expect("installer does not maximise on the drag-region double-click command", !spWin.info().maximized);
-  // The native path too, on the undecorated non-resizable window (the shape Settings will take)
+  // The native path too, on the undecorated non-resizable window (the same shape as Settings)
   spWin.captionDoubleClick(spWin.info().rect.w / 2, 12);
   await b.sleep(400);
   out.fact2.installerCaptionDoubleClick = { maximizedAfter: spWin.info().maximized, maximizeBox: spWin.info().styles.maximizeBox };

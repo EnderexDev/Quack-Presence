@@ -46,7 +46,8 @@
 //   win.captionDoubleClick(x, y)  a native caption double click (WM_NCLBUTTONDBLCLK, a message)
 //   b.expect(name, ok, detail) a check (fails the run, the scenario goes on); b.waitUntil; b.sleep
 // Scenarios today: tray.mjs, settings.mjs and setup.mjs (one screen each, owned by that screen's
-// work), master.mjs (the three chained on one app, run by default), controls.mjs (the window
+// work), master.mjs (the three whole, one after the other, each starting and stopping its own app;
+// run by default), controls.mjs (the window
 // buttons of common.js mounted in Settings: icons, close callback, red hover, minimise), facts.mjs (frame, X and
 // maximise facts for the title bar redesign, into <out>/facts.json), focus-probe.mjs (proof that
 // the app's set_focus, which taps Alt by SendInput when SetForegroundWindow fails, puts no key

@@ -190,9 +190,7 @@ body.paused *, body.paused *::before, body.paused *::after { animation-play-stat
    ========================================================================================== */
 
 /* ---------- O kit, do jeito deste app ---------- */
-/* O anel de foco fica na cor do texto, como no resto do app: o kit usa --accent, e aqui o amarelo
-   é raro (a logo, o interruptor principal, Salvar e Instalar) */
-.kit-icon-btn:focus-visible { outline-color: var(--text); }
+/* O anel de foco e o reset dos botões do kit (box-sizing, padding, letra, cursor) vêm do kit.css */
 .kit-icon-btn { flex: none; }
 .kit-icon-btn svg { width: 14px; height: 14px; flex: none; }
 .kit-icon-btn:disabled:hover { color: var(--muted); background: var(--surface-2); }
@@ -204,10 +202,11 @@ body.paused *, body.paused *::before, body.paused *::after { animation-play-stat
 
 /* ---------- Painel solto ---------- */
 /* Um bloco sobre o --bg da janela, com o raio e a sombra do kit e espaço entre um e outro.
-   As partes de um painel (.panel-sec) se separam por um filete */
+   A sombra é a do .kit-panel com a cor do kit; o raio é o de card (18), não o de painel (20)
+   que o .kit-panel traria. As partes de um painel (.panel-sec) se separam por um filete */
 .panel, .dock {
   min-width: 0; background: var(--panel); border: 1px solid var(--line);
-  border-radius: var(--kit-r-card); box-shadow: var(--kit-shadow-panel);
+  border-radius: var(--kit-r-card); box-shadow: 0 10px 30px var(--kit-shadow-color);
 }
 .panel-sec { padding: 14px; min-width: 0; }
 .panel-sec + .panel-sec { border-top: 1px solid var(--line); }

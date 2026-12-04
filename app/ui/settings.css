@@ -78,6 +78,13 @@ label.field { cursor: pointer; }
 .metric .sub.fix { color: var(--danger-text); }
 .metric:has(.sub.fix) input.big-num { border-bottom-color: color-mix(in srgb, var(--danger) 70%, transparent); }
 
+/* ---------- Tipo de atividade: as cinco pílulas numa linha só ---------- */
+/* Com a folga do kit (14) elas somam uns 420 e a coluna tem 376: Competindo caía sozinha na
+   segunda linha. Com 9 de folga e 5 de vão a fila mais larga (Competindo escolhida, em negrito)
+   fica em uns 366; a letra e a altura são as do kit, como no Modo do card */
+.pills.types { gap: 5px; }
+.pills.types .kit-pill { padding: 0 9px; }
+
 /* ---------- Pílulas pequenas (a lista de projetos) ---------- */
 .pills.small { flex: none; gap: 4px; }
 .pills.small .kit-pill { height: 26px; padding: 0 10px; font-size: 12px; }

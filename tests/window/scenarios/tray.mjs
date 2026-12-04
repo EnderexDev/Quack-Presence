@@ -1,5 +1,6 @@
 // The tray panel, on its own: the app starts, the panel opens as an icon click opens it, and the
-// panel is checked and captured. Owned by the tray screen task. master.mjs runs trayPart() too.
+// panel is checked and captured. Owned by the tray screen task. master.mjs runs this whole
+// scenario (the default export below, with its own app), then Settings' and the installer's.
 // The default export then walks every state the fake feed can give (ok, error, stopped by the
 // switch, no card, 4 and 5 modes, config.json invalid) plus the updater states, which only this
 // process knows (instalado, atualizacao, atualizando): those are a view the page emits to itself,

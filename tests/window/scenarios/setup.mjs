@@ -1,6 +1,6 @@
 // The installer, on its own: its window opens on the fake installer copy, it is checked and
 // captured, and its close button ends the process. Owned by the installer screen task.
-// master.mjs runs setupPart() too.
+// master.mjs runs this whole scenario (the default export below), after the tray's and Settings'.
 //
 // What the bench can reach for real: the bench starts the installer with no node on PATH, so the
 // real state is "Falta o Node.js" (Instalar off). The other states (ready, installing, done, a

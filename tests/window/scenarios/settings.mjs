@@ -4,7 +4,8 @@
 // maximised), a number clamped, pills and a toggle changed with the preview following, a field
 // being typed kept across a new state, new T3 projects entering the list, the list scrolling inside
 // its panel with its position kept, Salvar sending only what was touched, Enter, Esc, Cancelar, and
-// the invalid config.json screen. Owned by the Settings screen task. master.mjs runs settingsPart().
+// the invalid config.json screen. Owned by the Settings screen task. master.mjs runs this whole
+// scenario (the default export below, with its own app), after the tray's.
 import fs from "node:fs";
 import path from "node:path";
 import { stopApp } from "./tray.mjs";
@@ -93,7 +94,7 @@ const layout = (settings) =>
     };
   })()`);
 
-/** Settings end to end; leaves the app with Settings closed and config.json valid (master.mjs goes on after it) */
+/** Settings end to end; leaves the app with Settings closed and config.json valid (the default export then stops the app) */
 export async function settingsPart(b, app, facts) {
   const cfgPath = path.join(b.runDir, "dir", "config.json");
   const configLines = () => app.lines.filter((l) => l.startsWith("config "));
@@ -166,6 +167,19 @@ export async function settingsPart(b, app, facts) {
   };
   fits(facts.settingsLayout.card, "Card");
   b.expect("Card: the tab's panels fit without scrolling", !facts.settingsLayout.card.side.overflows, facts.settingsLayout.card.side);
+  // The five activity types on one line with no name cut, whichever is chosen (the chosen one is
+  // bold, so wider): once Competindo wrapped alone onto a second line
+  const typeRow = {};
+  for (const v of await settings.ev(`[...document.querySelectorAll(".types .kit-pill")].map((p) => p.dataset.value)`)) {
+    await settings.click(`.types .kit-pill[data-value="${v}"]`);
+    typeRow[v] = await settings.ev(`(() => {
+      const row = document.querySelector(".types"), r = row.getBoundingClientRect(), pills = [...row.children];
+      const tops = new Set(pills.map((p) => Math.round(p.getBoundingClientRect().top)));
+      return { pills: pills.length, rows: tops.size, slack: Math.round(r.right - pills.at(-1).getBoundingClientRect().right), cut: pills.filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.textContent) };
+    })()`);
+  }
+  facts.settingsLayout.typeRow = typeRow;
+  b.expect("Tipo de atividade: five pills on one line inside the panel, no name cut, with each one chosen", Object.keys(typeRow).length === 5 && Object.values(typeRow).every((t) => t.pills === 5 && t.rows === 1 && t.slack >= 0 && t.cut.length === 0), typeRow);
 
   // A pill, another pill and a toggle; the preview follows each one
   const modes = await settings.ev(`[...document.querySelectorAll(".modes .kit-pill")].map((p) => [p.dataset.value, p.classList.contains("on")])`);
