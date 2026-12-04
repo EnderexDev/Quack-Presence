@@ -7,6 +7,12 @@ line under [Unreleased], and `npm run release` turns that section into the versi
 
 ## [Unreleased]
 
+### Changed
+- The tray panel is now a set of separate rounded panels: the current card with its switch and the card modes, the version, and a row of buttons at the bottom. The colours stay the same, and the chosen card mode is light instead of yellow.
+- The settings window is wider, with the Card, Comportamento and Projetos tabs as icons on a rail at the left and the card preview in view on every tab. It draws its own title bar with Minimizar and Fechar; Fechar turns red on hover and closes the window like Cancelar.
+- In the settings window, the activity type, Quando ocioso and each project's state are rows of buttons, and the three numbers in Comportamento are shown big, with their units.
+- The installer's round close button is replaced by square Minimizar and Fechar buttons, and its options sit in a rounded panel.
+
 ## [1.2.0] - 2026-11-19
 
 ### Changed
