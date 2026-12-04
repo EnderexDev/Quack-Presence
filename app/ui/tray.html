@@ -9,30 +9,40 @@
 <script type="module" src="tray.js"></script>
 </head>
 <body class="traybody">
+  <!-- O fundo escuro com três painéis soltos: o agora, a versão e o rodapé -->
   <div class="tray" id="tray">
     <header class="brand">
       <span class="logo"></span>
       <div class="names"><span class="wordmark">Quack Presence</span><span class="studio" id="app"></span></div>
     </header>
 
-    <section class="sheet now">
-      <div class="row status">
+    <section class="panel now">
+      <div class="panel-sec row status">
         <span class="dot" id="dot"></span>
         <span class="grow" id="estado">Carregando...</span>
         <button class="tog main" id="ativo" role="switch" aria-label="Card no Discord" title="Ligar ou desligar o card no Discord"></button>
       </div>
-      <div id="card"></div>
-      <div id="modes"></div>
+      <div class="panel-sec" id="card"></div>
+      <div class="panel-sec" id="modes"></div>
     </section>
 
-    <section class="sheet row upd" id="upd">
-      <div class="grow stack"><span class="title" id="updtxt">Atualizar sozinho</span><span class="sub" id="updver"></span></div>
-      <button class="btn small strong hidden" id="updnow">Atualizar</button>
-      <button class="btn small hidden" id="updcheck" title="Procurar agora uma versão nova no GitHub">Verificar</button>
-      <button class="tog" id="updauto" role="switch" aria-label="Atualizar sozinho" title="Instalar sozinho as versões novas do GitHub"></button>
+    <section class="panel panel-sec upd" id="upd">
+      <div class="panel-head">
+        <span class="label">Versão</span>
+        <button class="btn small strong hidden" id="updnow">Atualizar</button>
+        <button class="kit-icon-btn hidden" id="updcheck" title="Verificar: procurar agora uma versão nova no GitHub" aria-label="Verificar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+        </button>
+      </div>
+      <div class="ver-row">
+        <span class="big-num grow" id="updver"></span>
+        <span class="side stack" id="updside"><span id="updtxt">Atualizar sozinho</span><span class="hint hidden" id="updhint">não se atualiza</span></span>
+        <button class="tog" id="updauto" role="switch" aria-label="Atualizar sozinho" title="Instalar sozinho as versões novas do GitHub"></button>
+      </div>
+      <span class="sub upd-msg hidden" id="updmsg"></span>
     </section>
 
-    <footer class="actions">
+    <footer class="dock actions">
       <button class="btn" id="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
         Configurações
