@@ -22,6 +22,14 @@
 //   input                     JSON: tick, the session's last input tick, the foreground seen from here
 //   sysclose <hwnd>           WM_SYSCOMMAND SC_CLOSE by message: what the native X does
 //   ncdblclick <hwnd> <x> <y> WM_NCLBUTTONDBLCLK on HTCAPTION by message: a caption double click
+//   movebench <hwnd> <steps> <everyMs> <sizemove 0|1> <pid,...>
+//       A stand-in for a drag with no mouse: moves the window <steps> times by SetWindowPos (the
+//       call returns once the window's thread handled WM_WINDOWPOSCHANGING/CHANGED and WM_MOVE),
+//       one step every <everyMs> ms, along a small loop, and times each call and the WM_NULL round
+//       trip right after it (work the move left queued on that thread). With sizemove 1 the steps
+//       sit between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE, as in Windows' own move loop. Also the
+//       WM_NULL round trip at rest before, and the CPU time of the pids and their descendants
+//       spent during the moves. Puts the window back where it was.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -99,6 +107,7 @@ static class W
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
     [DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref LASTINPUTINFO i);
     [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr parent, EnumProc f, IntPtr l);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
@@ -111,6 +120,7 @@ static class W
     [DllImport("user32.dll", EntryPoint = "GetClassLongPtrW")] public static extern IntPtr GetClassLongPtr(IntPtr h, int i);
     [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
     [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr h, int msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr result);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
@@ -142,6 +152,7 @@ static class Program
                 case "input": Out(InputState()); return 0;
                 case "sysclose": Out(Message(Hwnd(args[1]), 0x0112 /* WM_SYSCOMMAND */, new IntPtr(0xF060) /* SC_CLOSE */, IntPtr.Zero)); return 0;
                 case "ncdblclick": Out(NcDoubleClick(Hwnd(args[1]), int.Parse(args[2]), int.Parse(args[3]))); return 0;
+                case "movebench": Out(MoveBench(Hwnd(args[1]), int.Parse(args[2]), int.Parse(args[3]), args[4] == "1", ParsePids(args[5]))); return 0;
                 default: Console.Error.WriteLine("usage: see the header of wintool.cs"); return 2;
             }
         }
@@ -314,6 +325,118 @@ static class Program
         // SMTO_ABORTIFHUNG: a hung window answers nothing instead of stopping the bench
         var ok = W.SendMessageTimeout(h, 0x0084 /* WM_NCHITTEST */, IntPtr.Zero, l, 0x2, 2000, out result) != IntPtr.Zero;
         return new Dictionary<string, object> { { "ok", ok }, { "code", result.ToInt64() }, { "screen", new[] { sx, sy } } };
+    }
+
+    [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
+    [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
+
+    static Dictionary<string, object> Stats(List<double> ms)
+    {
+        if (ms.Count == 0) return null;
+        var s = new List<double>(ms); s.Sort();
+        Func<double, double> at = q => Math.Round(s[Math.Min(s.Count - 1, (int)Math.Floor(q * s.Count))], 3);
+        double sum = 0; foreach (var v in s) sum += v;
+        int over16 = 0, over33 = 0; foreach (var v in s) { if (v > 16.7) over16++; if (v > 33.3) over33++; }
+        return new Dictionary<string, object> {
+            { "n", s.Count }, { "mean", Math.Round(sum / s.Count, 3) }, { "p50", at(0.5) }, { "p90", at(0.9) },
+            { "p99", at(0.99) }, { "max", Math.Round(s[s.Count - 1], 3) }, { "over16ms", over16 }, { "over33ms", over33 },
+        };
+    }
+
+    static double Ping(IntPtr h)
+    {
+        var sw = Stopwatch.StartNew(); IntPtr r;
+        if (W.SendMessageTimeout(h, 0 /* WM_NULL */, IntPtr.Zero, IntPtr.Zero, 0x2, 5000, out r) == IntPtr.Zero) return -1;
+        return sw.Elapsed.TotalMilliseconds;
+    }
+
+    /** CPU time (ms) of each process of the tree, by name: the app, its WebView2 browser, renderer, GPU and utility processes */
+    static Dictionary<int, double> CpuOf(List<int> pids)
+    {
+        var d = new Dictionary<int, double>();
+        foreach (var p in pids)
+            try { using (var pr = Process.GetProcessById(p)) d[p] = pr.TotalProcessorTime.TotalMilliseconds; } catch { }
+        return d;
+    }
+
+    static Dictionary<string, object> MoveBench(IntPtr h, int steps, int everyMs, bool sizeMove, HashSet<int> roots)
+    {
+        var tree = Procs(roots);
+        var pids = new List<int>(); var names = new Dictionary<int, string>();
+        foreach (var p in tree)
+        {
+            int pid = (int)p["pid"]; pids.Add(pid);
+            var cmd = (p["cmd"] as string) ?? "";
+            var m = System.Text.RegularExpressions.Regex.Match(cmd, "--type=([a-z-]+)");
+            names[pid] = p["name"] + (m.Success ? ":" + m.Groups[1].Value : "");
+        }
+        W.RECT r0; W.GetWindowRect(h, out r0);
+        timeBeginPeriod(1);
+        try
+        {
+            var idle = new List<double>();
+            for (int i = 0; i < 100; i++) { idle.Add(Ping(h)); Thread.Sleep(2); }
+            var cpu0 = CpuOf(pids);
+            // The WebView2's own windows inside this one (another process: its browser thread answers them)
+            int myPid; W.GetWindowThreadProcessId(h, out myPid);
+            var kids = new List<IntPtr>(); var kidInfo = new List<object>();
+            W.EnumChildWindows(h, (c, l) =>
+            {
+                int pid; W.GetWindowThreadProcessId(c, out pid);
+                var cls = new StringBuilder(128); W.GetClassName(c, cls, 128);
+                kidInfo.Add(new Dictionary<string, object> { { "hwnd", c.ToInt64() }, { "pid", pid }, { "class", cls.ToString() }, { "visible", W.IsWindowVisible(c) } });
+                if (pid != myPid) kids.Add(c);
+                return true;
+            }, IntPtr.Zero);
+            var kidIdle = new List<double>();
+            foreach (var k in kids) for (int i = 0; i < 30; i++) kidIdle.Add(Ping(k));
+            var kidMove = new List<double>();
+            var slow = new List<object>();
+            var call = new List<double>(); var after = new List<double>(); var step = new List<double>();
+            IntPtr res;
+            if (sizeMove) W.SendMessageTimeout(h, 0x0231 /* WM_ENTERSIZEMOVE */, IntPtr.Zero, IntPtr.Zero, 0x2, 5000, out res);
+            var wall = Stopwatch.StartNew();
+            double next = 0;
+            for (int i = 0; i < steps; i++)
+            {
+                while (wall.Elapsed.TotalMilliseconds < next) Thread.Sleep(1);
+                // A late step does not bunch the next ones together: the cadence restarts from now
+                next = Math.Max(next + everyMs, wall.Elapsed.TotalMilliseconds);
+                // A small loop of 60 px radius around the start, so the window comes back near where it was
+                double a = i * 2 * Math.PI / 120.0;
+                int x = r0.L + (int)Math.Round(60 * Math.Sin(a)), y = r0.T + (int)Math.Round(60 * (1 - Math.Cos(a)) / 2);
+                var sw = Stopwatch.StartNew();
+                W.SetWindowPos(h, IntPtr.Zero, x, y, 0, 0, 0x1 /* NOSIZE */ | 0x4 /* NOZORDER */ | 0x10 /* NOACTIVATE */);
+                double c = sw.Elapsed.TotalMilliseconds;
+                double p = Ping(h);
+                call.Add(c); after.Add(p); step.Add(c + p);
+                if (c + p > 16.7) slow.Add(new[] { Math.Round(wall.Elapsed.TotalMilliseconds), Math.Round(c + p, 1) });
+                // Every 4th step, the WebView2's windows too (each ping is a round trip to the browser process)
+                if (i % 4 == 0) foreach (var k in kids) kidMove.Add(Ping(k));
+            }
+            double movedMs = wall.Elapsed.TotalMilliseconds;
+            if (sizeMove) W.SendMessageTimeout(h, 0x0232 /* WM_EXITSIZEMOVE */, IntPtr.Zero, IntPtr.Zero, 0x2, 5000, out res);
+            var cpu1 = CpuOf(pids);
+            W.SetWindowPos(h, IntPtr.Zero, r0.L, r0.T, 0, 0, 0x1 | 0x4 | 0x10);
+            var cpu = new Dictionary<string, object>(); double total = 0;
+            foreach (var kv in cpu1)
+            {
+                double d0; if (!cpu0.TryGetValue(kv.Key, out d0)) continue;
+                double used = kv.Value - d0; total += used;
+                if (used > 0) cpu[kv.Key + " " + names[kv.Key]] = Math.Round(used, 1);
+            }
+            W.RECT r1; W.GetWindowRect(h, out r1);
+            return new Dictionary<string, object> {
+                { "steps", steps }, { "everyMs", everyMs }, { "sizeMove", sizeMove }, { "wallMs", Math.Round(movedMs, 1) },
+                { "stepsPerSecond", Math.Round(steps * 1000.0 / movedMs, 1) },
+                { "idlePing", Stats(idle) }, { "setWindowPos", Stats(call) }, { "pingAfterMove", Stats(after) }, { "step", Stats(step) },
+                { "cpuMs", cpu }, { "cpuMsTotal", Math.Round(total, 1) }, { "cpuPercentOfOneCore", Math.Round(100 * total / movedMs, 1) },
+                { "backAt", new[] { r1.L, r1.T } }, { "startAt", new[] { r0.L, r0.T } },
+                { "children", kidInfo }, { "webviewIdlePing", Stats(kidIdle) }, { "webviewPingDuringMove", Stats(kidMove) },
+                { "slowSteps", slow },
+            };
+        }
+        finally { timeEndPeriod(1); }
     }
 
     static List<Dictionary<string, object>> Procs(HashSet<int> roots)

@@ -1,7 +1,7 @@
 // The bench API a scenario receives (see run.mjs for how to run it and what it must never do).
 // This module runs inside the bench's own Windows desktop: every window it opens, finds, captures
 // or asks about lives there, never on Bruno's desktop.
-import { spawn, execFileSync } from "node:child_process";
+import { spawn, execFile, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
@@ -391,11 +391,23 @@ export function createBench(ctx) {
    * presence.mjs: it holds stdin open, writes presence.status.json every second and applies
    * "config" lines to the run's config.json. status: fields merged into the fake status.
    */
-  async function startApp({ status = {}, args = [] } = {}) {
+  async function startApp({ status = {}, args = [], feed = true } = {}) {
     const dir = path.join(runDir, "dir");
     const cfgPath = path.join(dir, "config.json");
     const proc = await startProcess("app", appExe, ["--dir", dir, ...args]);
     proc.status = { ...status };
+    /** Opens or closes the tray panel the way a click on the icon does (the bench-only command) */
+    proc.togglePanel = async () => {
+      const tray = await proc.page("tray.html");
+      await tray.ev(`window.__TAURI__.core.invoke("bench_toggle_panel")`);
+    };
+    // feed false: what tests/window/try-new-exe.ps1 gives the app, stdin held and nothing else (no
+    // status file, stdout read and dropped), so it sits in "O programa não está respondendo"
+    if (!feed) {
+      fs.rmSync(path.join(dir, "presence.status.json"), { force: true });
+      proc.child.stdout.resume();
+      return proc;
+    }
     const writeStatus = () => {
       let cfg = {};
       try {
@@ -421,11 +433,6 @@ export function createBench(ctx) {
         fs.writeFileSync(cfgPath, JSON.stringify(deepMerge(cfg, JSON.parse(line.slice(7))), null, 2));
       }
     });
-    /** Opens or closes the tray panel the way a click on the icon does (the bench-only command) */
-    proc.togglePanel = async () => {
-      const tray = await proc.page("tray.html");
-      await tray.ev(`window.__TAURI__.core.invoke("bench_toggle_panel")`);
-    };
     return proc;
   }
 
@@ -441,5 +448,17 @@ export function createBench(ctx) {
   /** The session's last input tick and the foreground as the bench desktop sees it (read only) */
   const inputState = () => tool("input");
 
-  return { expect, checks, log, sleep, waitUntil, startApp, startInstaller, stopAll, tool, inputState, outDir, runDir, HIT };
+  /** tool() without blocking node: the fake feed and the IPC guard keep running meanwhile */
+  const toolAsync = (...args) =>
+    new Promise((resolve, reject) => {
+      execFile(wintool, args.map(String), { encoding: "utf8", windowsHide: true, maxBuffer: 64 << 20 }, (err, stdout) => {
+        const text = String(stdout ?? "").trim();
+        if (!text.startsWith("{")) return reject(new Error(`wintool ${args[0]} failed: ${err?.message ?? text}`));
+        const value = JSON.parse(text.split("\n").pop());
+        if (value && value.error) return reject(new Error(`wintool ${args[0]}: ${value.error}`));
+        resolve(value);
+      });
+    });
+
+  return { expect, checks, log, sleep, waitUntil, startApp, startInstaller, stopAll, tool, toolAsync, inputState, outDir, runDir, HIT };
 }

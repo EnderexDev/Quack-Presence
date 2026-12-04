@@ -27,6 +27,8 @@
 //
 // ADD A SCENARIO: a file in tests/window/scenarios/ exporting `default async (b) => {}`. b has:
 //   b.startApp({ status })  the tray app; status fields override the fake presence.status.json
+//                           ({ args: ["--settings"] } opens Settings on start; { feed: false } gives
+//                           it what try-new-exe.ps1 does: stdin held, no status file, stdout dropped)
 //   b.startInstaller()      the installer copy (setup.html)
 //     proc.page("tray.html") a page by URL piece, waits for it; proc.hasPage(match)
 //     proc.togglePanel()     opens or closes the tray panel; proc.windows() every native window
@@ -45,13 +47,16 @@
 //   win.sysClose()           what the native X does (WM_SYSCOMMAND SC_CLOSE, a message)
 //   win.captionDoubleClick(x, y)  a native caption double click (WM_NCLBUTTONDBLCLK, a message)
 //   b.expect(name, ok, detail) a check (fails the run, the scenario goes on); b.waitUntil; b.sleep
+//   b.tool(cmd, ...args)     a wintool command (blocks node); b.toolAsync the same without blocking
 // Scenarios today: tray.mjs, settings.mjs and setup.mjs (one screen each, owned by that screen's
 // work), master.mjs (the three whole, one after the other, each starting and stopping its own app;
 // run by default), controls.mjs (the window
 // buttons of common.js mounted in Settings: icons, close callback, red hover, minimise), facts.mjs (frame, X and
 // maximise facts for the title bar redesign, into <out>/facts.json), focus-probe.mjs (proof that
 // the app's set_focus, which taps Alt by SendInput when SetForegroundWindow fails, puts no key
-// into Bruno's session from the bench desktop).
+// into Bruno's session from the bench desktop), drag-lag.mjs (a stand-in for a title bar drag: the
+// window moved by SetWindowPos steps and each step timed on its thread, Settings with and without the
+// fake feed and the installer; what it does not stand for is in its header).
 // Limits: PrintWindow draws neither the DWM shadow nor the Windows 11 rounded corners (transparent
 // corners come out black); read them from win.info().dwm and the docs, or look on a real screen.
 // The page guard holds for pages this bench connected to, on Tauri's ipc.localhost path.
