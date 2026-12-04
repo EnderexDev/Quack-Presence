@@ -33,15 +33,17 @@ const layout = (sp) =>
   sp.ev(`(() => {
     const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), right: Math.round(innerWidth - b.right), shown: getComputedStyle(e).display !== "none" }; };
     const body = document.querySelector(".setup-body");
-    const panel = getComputedStyle(document.getElementById("opts"));
+    const opts = document.getElementById("opts");
+    const panel = opts ? getComputedStyle(opts) : {};
+    const row2 = document.querySelectorAll(".setup-row")[1];
     return {
       win: { w: innerWidth, h: innerHeight },
       bar: r(".setup-bar"), title: r(".setup-title"), controls: r(".setup-bar .window-controls"),
       close: r("#close"), min: r(".setup-bar .window-controls button[aria-label=Minimizar]"),
-      body: { ...r(".setup-body"), scroll: body.scrollHeight, client: body.clientHeight },
+      body: { ...r(".setup-body"), scroll: body?.scrollHeight, client: body?.clientHeight },
       hero: r(".setup-hero"), line: r("#line"), opts: r("#opts"), install: r("#install"), open: r("#open"), progress: r("#progress"),
-      panel: { bg: panel.backgroundColor, radius: panel.borderRadius, shadow: panel.boxShadow },
-      rowLine: getComputedStyle(document.querySelectorAll(".setup-row")[1]).borderTopWidth,
+      panel: { bg: panel.backgroundColor, radius: panel.borderRadius, shadow: panel.boxShadow ?? "" },
+      rowLine: row2 ? getComputedStyle(row2).borderTopWidth : null,
     };
   })()`);
 
@@ -70,6 +72,22 @@ const simulate = (sp, state) =>
     return true;
   })()`);
 
+/** A condition over layout numbers: a missing element (null) fails the check with its data instead of throwing out of the scenario */
+const holds = (f) => {
+  try {
+    return Boolean(f());
+  } catch {
+    return false;
+  }
+};
+
+/** Waits for the process to end; past 10 s it is stopped, so a second installer never runs beside it */
+async function ended(b, proc) {
+  const code = await Promise.race([proc.exited, b.sleep(10000).then(() => "timeout")]);
+  if (code === "timeout") await proc.stop();
+  return code;
+}
+
 export async function setupPart(b, facts) {
   // ---------- Run 1: the screen, its real state, the controls, and close ----------
   const { setup, sp, spWin } = await open(b);
@@ -96,12 +114,12 @@ export async function setupPart(b, facts) {
   const L = await layout(sp);
   facts.setupLayout = L;
   b.log("layout", JSON.stringify(L));
-  b.expect("bar is the kit's 44 px, buttons 30 px square, close near the right edge", L.bar.h === 44 && L.close.w === 30 && L.close.h === 30 && L.min.w === 30 && L.close.right <= 10 && L.min.x < L.close.x, { bar: L.bar, close: L.close, min: L.min });
-  b.expect("buttons sit inside the bar, centred on its height", L.close.y >= L.bar.y && L.close.y + L.close.h <= L.bar.y + L.bar.h && Math.abs(L.close.y + L.close.h / 2 - (L.bar.y + L.bar.h / 2)) <= 1, { bar: L.bar, close: L.close });
-  b.expect("options sit in a loose panel: --panel, the kit card radius and shadow, rows split by a hairline", L.panel.bg === "rgb(19, 19, 24)" && L.panel.radius === "18px" && L.panel.shadow.includes("30px") && parseFloat(L.rowLine) > 0 && parseFloat(L.rowLine) <= 1, { panel: L.panel, rowLine: L.rowLine });
-  b.expect("Instalar is not stretched: well under the content width, centred", L.install.w < (L.body.w - 44) * 0.6 && Math.abs(L.install.x + L.install.w / 2 - L.win.w / 2) <= 2, { install: L.install, body: L.body });
-  b.expect("the no-Node screen fits the window with nothing to scroll", L.body.scroll <= L.body.client, { scroll: L.body.scroll, client: L.body.client });
-  b.expect("panel and Instalar inside the window, not glued (gap >= 10)", L.opts.y + L.opts.h + 10 <= L.install.y && L.install.y + L.install.h <= L.win.h && L.opts.x >= 16 && L.win.w - (L.opts.x + L.opts.w) >= 16, { opts: L.opts, install: L.install });
+  b.expect("bar is the kit's 44 px, buttons 30 px square, close near the right edge", holds(() => L.bar.h === 44 && L.close.w === 30 && L.close.h === 30 && L.min.w === 30 && L.close.right <= 10 && L.min.x < L.close.x), { bar: L.bar, close: L.close, min: L.min });
+  b.expect("buttons sit inside the bar, centred on its height", holds(() => L.close.y >= L.bar.y && L.close.y + L.close.h <= L.bar.y + L.bar.h && Math.abs(L.close.y + L.close.h / 2 - (L.bar.y + L.bar.h / 2)) <= 1), { bar: L.bar, close: L.close });
+  b.expect("options sit in a loose panel: --panel, the kit card radius and shadow, rows split by a hairline", holds(() => L.panel.bg === "rgb(19, 19, 24)" && L.panel.radius === "18px" && L.panel.shadow.includes("30px") && parseFloat(L.rowLine) > 0 && parseFloat(L.rowLine) <= 1), { panel: L.panel, rowLine: L.rowLine });
+  b.expect("Instalar is not stretched: well under the content width, centred", holds(() => L.install.w < (L.body.w - 44) * 0.6 && Math.abs(L.install.x + L.install.w / 2 - L.win.w / 2) <= 2), { install: L.install, body: L.body });
+  b.expect("the no-Node screen fits the window with nothing to scroll", holds(() => L.body.scroll <= L.body.client), { scroll: L.body.scroll, client: L.body.client });
+  b.expect("panel and Instalar inside the window, not glued (gap >= 10)", holds(() => L.opts.y + L.opts.h + 10 <= L.install.y && L.install.y + L.install.h <= L.win.h && L.opts.x >= 16 && L.win.w - (L.opts.x + L.opts.w) >= 16), { opts: L.opts, install: L.install });
 
   // The options still answer a click: render() runs with the new bar (a toggle, never Trocar)
   const before = await sp.ev(`document.getElementById("desktop").getAttribute("aria-checked")`);
@@ -131,12 +149,12 @@ export async function setupPart(b, facts) {
     await b.sleep(state === "done" ? 450 : 150);
     const S = await layout(sp);
     b.log(`sim ${state}`, JSON.stringify({ body: S.body, install: S.install, open: S.open, line: S.line, close: S.close }));
-    if (state === "installing") b.expect("sim installing: .hidden wins over the kit's display on the close button", !S.close.shown && S.min.shown, { close: S.close, min: S.min });
-    if (state === "ready") b.expect("sim ready: the screen fits with nothing to scroll", S.body.scroll <= S.body.client, { scroll: S.body.scroll, client: S.body.client });
-    if (state === "done") b.expect("sim done: Abrir is not stretched", S.open.w < (S.body.w - 44) * 0.8, S.open);
+    if (state === "installing") b.expect("sim installing: .hidden wins over the kit's display on the close button", holds(() => !S.close.shown && S.min.shown), { close: S.close, min: S.min });
+    if (state === "ready") b.expect("sim ready: the screen fits with nothing to scroll", holds(() => S.body.scroll <= S.body.client), { scroll: S.body.scroll, client: S.body.client });
+    if (state === "done") b.expect("sim done: Abrir is not stretched", holds(() => S.open.w < (S.body.w - 44) * 0.8), S.open);
     if (state === "error") {
       const wide = await sp.ev(`(() => { const l = document.getElementById("line"); return { lineOver: l.scrollWidth > l.clientWidth, bodyOver: document.querySelector(".setup-body").scrollWidth > document.querySelector(".setup-body").clientWidth }; })()`);
-      b.expect("sim error: a long error wraps inside the window and Tentar de novo stays (the body scrolls when it must)", S.install.shown && !wide.lineOver && !wide.bodyOver && S.install.w < (S.body.w - 44) * 0.6, { body: S.body, install: S.install, wide });
+      b.expect("sim error: a long error wraps inside the window and Tentar de novo stays (the body scrolls when it must)", holds(() => S.install.shown && !wide.lineOver && !wide.bodyOver && S.install.w < (S.body.w - 44) * 0.6), { body: S.body, install: S.install, wide });
     }
     await sp.shot(`sim-${state}`);
   }
@@ -144,7 +162,7 @@ export async function setupPart(b, facts) {
   // Back to a close button that shows, then leave by it: the process ends
   await sp.ev(`document.getElementById("close").classList.remove("hidden")`);
   await sp.click("#close");
-  const code = await Promise.race([setup.exited, b.sleep(10000).then(() => "timeout")]);
+  const code = await ended(b, setup);
   b.expect("installer's close button ends its process", code !== "timeout", `exit ${code}`);
 
   // ---------- Run 2: minimise, then the native close ----------
@@ -157,7 +175,7 @@ export async function setupPart(b, facts) {
   b.expect("minimise minimises the installer", min === true && !toast, { info: two.spWin.info(), toast });
   b.expect("minimise leaves the process running", two.setup.alive);
   two.spWin.sysClose();
-  const code2 = await Promise.race([two.setup.exited, b.sleep(10000).then(() => "timeout")]);
+  const code2 = await ended(b, two.setup);
   b.expect("the native close (Alt+F4's path) ends the installer when not installing", code2 !== "timeout", `exit ${code2}`);
 }
 
