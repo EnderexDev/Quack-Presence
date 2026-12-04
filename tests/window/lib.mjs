@@ -99,6 +99,10 @@ export function createBench(ctx) {
     ws.addEventListener("message", (m) => {
       const msg = JSON.parse(m.data);
       if (msg.method === "Fetch.requestPaused") return guardIpc(msg.params);
+      if (msg.method === "Runtime.consoleAPICalled" && (msg.params.type === "warning" || msg.params.type === "error")) {
+        consoleWarnings.push(msg.params.args.map((a) => a.value ?? a.description ?? "").join(" "));
+        return;
+      }
       const p = msg.id && pending.get(msg.id);
       if (p) {
         pending.delete(msg.id);
@@ -128,8 +132,14 @@ export function createBench(ctx) {
     // of this page is a POST to http://ipc.localhost/<command>, paused here by the DevTools Fetch
     // domain. A blocked one gets Tauri's own error answer (the page's promise rejects) and never
     // reaches the app; the rest go on untouched. It holds while this page is connected.
+    //
+    // A faked command (page.fake) is answered here by the scenario and never reaches the app either.
+    // Every answer is a well-formed Tauri response (JSON with Tauri-Response ok, or text with error):
+    // a fetch that fails or a body that does not parse makes Tauri's ipc-protocol.js resend the same
+    // call by postMessage, a path this guard cannot see, so a fake never fails the request.
     function guardIpc({ requestId, request }) {
       const cmd = decodeURIComponent(new URL(request.url).pathname.slice(1));
+      if (request.method === "POST" && fakes.has(cmd)) return answerFake(requestId, cmd, request);
       if (!BLOCKED_COMMANDS.includes(cmd) || request.method !== "POST") {
         send("Fetch.continueRequest", { requestId }).catch(() => {});
         return;
@@ -149,8 +159,49 @@ export function createBench(ctx) {
       }).catch(() => {});
     }
     const blockedCalls = [];
+    /** cmd -> handler(args) returning (or resolving to) { ok: value } or { error: text } */
+    const fakes = new Map();
+    /** Every faked call: { cmd, args, answer, pending } in the order the page made them */
+    const fakeCalls = [];
+    /** Requests of a faked command answered by the fake: proof none was let through */
+    const fakeStats = { seen: 0, fulfilled: 0 };
+    /** console.warn and console.error of the page since Runtime.enable */
+    const consoleWarnings = [];
+    const fulfill = (requestId, ok, value) =>
+      send("Fetch.fulfillRequest", {
+        requestId,
+        responseCode: 200,
+        responseHeaders: [
+          { name: "Content-Type", value: ok ? "application/json" : "text/plain" },
+          { name: "Tauri-Response", value: ok ? "ok" : "error" },
+          { name: "Access-Control-Allow-Origin", value: "*" },
+          { name: "Access-Control-Expose-Headers", value: "Tauri-Response" },
+        ],
+        // JSON.stringify(undefined) is no JSON: a command returning () answers null
+        body: Buffer.from(ok ? JSON.stringify(value === undefined ? null : value) : String(value)).toString("base64"),
+      });
+    async function answerFake(requestId, cmd, request) {
+      fakeStats.seen++;
+      const call = { cmd, args: null, answer: null, pending: true };
+      fakeCalls.push(call);
+      let ok = false;
+      let value = `bancada: o falso de ${cmd} falhou`;
+      try {
+        call.args = request.postData ? JSON.parse(request.postData) : null;
+        const r = await fakes.get(cmd)(call.args);
+        if (r && "ok" in r) [ok, value] = [true, r.ok];
+        else if (r && "error" in r) value = String(r.error);
+      } catch (e) {
+        value = `bancada: o falso de ${cmd} falhou: ${e.message}`;
+      } finally {
+        call.answer = ok ? { ok: value } : { error: value };
+        call.pending = false;
+        await fulfill(requestId, ok, value).then(() => fakeStats.fulfilled++, (e) => log(`${name}: answer to ${cmd} not sent: ${e.message}`));
+      }
+    }
     let probing = true;
     await send("Fetch.enable", { patterns: [{ urlPattern: "http://ipc.localhost/*", requestStage: "Request" }] });
+    await send("Runtime.enable");
     // A window just created shows up before Tauri's scripts ran in it
     await waitUntil(`${name} Tauri API`, () => ev("Boolean(window.__TAURI__?.core) && document.readyState !== 'loading'"), 15000, 100);
     // Proof the wall stands: open_file with a name the app refuses anyway, so a miss is harmless
@@ -189,6 +240,24 @@ export function createBench(ctx) {
       ev,
       /** Commands this page tried and the guard stopped */
       blockedCalls,
+      /**
+       * Answers a command at the wire instead of the app, blocked ones included: handler(args)
+       * returns { ok: value } or { error: text }, or a promise of one (a held call). The app never
+       * sees it. Lasts while this page is connected, across reloads.
+       */
+      fake: (cmd, handler) => fakes.set(cmd, handler),
+      fakeCalls,
+      fakeStats,
+      consoleWarnings,
+      /** Proof the wall still stands and Tauri still sends by ipc.localhost: the guard's own answer to a blocked command */
+      guardHolds: async () =>
+        (await ev(`window.__TAURI__.core.invoke("open_file", { which: "bench-probe" }).then(() => "reached", (e) => String(e))`)) === "bancada: open_file bloqueado",
+      /** Loads the page again (its module runs again, every call it makes goes through the guard and the fakes) */
+      async reload() {
+        await send("Page.reload", { ignoreCache: true });
+        await sleep(300);
+        await waitUntil(`${name} Tauri API after reload`, () => ev("Boolean(window.__TAURI__?.core) && document.readyState === 'complete'"), 15000, 100);
+      },
       get closed() {
         return closed;
       },

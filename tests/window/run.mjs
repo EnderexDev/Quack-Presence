@@ -37,6 +37,10 @@
 //   page.waitFor(sel | "js:expr"), page.exists, page.text, page.style(sel, ["prop"]), page.ev(js)
 //   page.click(sel), page.clickText("Cancelar"), page.key("Escape"), page.dragRegion(sel)
 //   page.shot(name)          Chromium's capture to <out>/<name>.png, checked not blank
+//   page.fake(cmd, handler)  answers a command at the wire instead of the app (blocked ones too):
+//                            handler(args) -> { ok: value } | { error: text }, or a promise of one;
+//                            page.fakeCalls, page.fakeStats, page.reload(), page.guardHolds(),
+//                            page.consoleWarnings (see setup-flow.mjs)
 //   win.info()               rect, client, visible, minimized, maximized, styles, DWM attributes.
 //                            styles.caption is true on undecorated Tauri windows too (tao keeps
 //                            WS_CAPTION and hides the frame): tell decorations apart by client vs
@@ -56,7 +60,9 @@
 // the app's set_focus, which taps Alt by SendInput when SetForegroundWindow fails, puts no key
 // into Bruno's session from the bench desktop), drag-lag.mjs (a stand-in for a title bar drag: the
 // window moved by SetWindowPos steps and each step timed on its thread, Settings with and without the
-// fake feed and the installer; what it does not stand for is in its header).
+// fake feed and the installer; what it does not stand for is in its header), setup-flow.mjs (the
+// installer's real state machine, every installer command faked at the wire: ready, Trocar,
+// toggles, installing, failure, Tentar de novo, done, Abrir, Fechar).
 // Limits: PrintWindow draws neither the DWM shadow nor the Windows 11 rounded corners (transparent
 // corners come out black); read them from win.info().dwm and the docs, or look on a real screen.
 // The page guard holds for pages this bench connected to, on Tauri's ipc.localhost path.
