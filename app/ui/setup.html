@@ -12,9 +12,7 @@
   <div class="setup" id="root">
     <header class="setup-bar" data-tauri-drag-region>
       <span class="setup-title" data-tauri-drag-region>Instalar o Quack Presence</span>
-      <button class="icon-btn setup-close" id="close" aria-label="Fechar" title="Fechar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <!-- Minimizar e fechar do kit (windowControls, common.js), montados pelo setup.js -->
     </header>
 
     <main class="setup-body">
@@ -26,7 +24,7 @@
         <div class="setup-progress hidden" id="progress"><i></i></div>
       </div>
 
-      <section class="sheet setup-opts" id="opts">
+      <section class="panel setup-opts" id="opts">
         <div class="row setup-row">
           <div class="grow stack"><span class="title">Pasta</span><span class="sub path" id="dir"></span></div>
           <button class="btn small" id="pick">Trocar</button>

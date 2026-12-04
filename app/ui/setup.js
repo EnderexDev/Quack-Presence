@@ -1,8 +1,16 @@
 // A janela do instalador (setup.rs): a pasta, o início com o Windows e o atalho, depois Instalar e
 // Abrir. O NSIS roda em silêncio por baixo; a atualização não usa esta janela.
-import { invoke } from "./common.js";
+import { invoke, windowControls } from "./common.js";
 
 const $ = (id) => document.getElementById(id);
+
+// Os botões da janela entram antes do setup_info: carregando, a janela já fecha e minimiza.
+// O fechar faz o que o X redondo fazia (setup_close, que encerra o processo); o id "close" é o
+// mesmo dele, que a bancada usa. Instalando, ele some, como o X sumia, e o Alt+F4 fica preso
+// pelo CloseRequested do setup.rs.
+const controls = windowControls({ onClose: () => invoke("setup_close") });
+controls.querySelector(".close").id = "close";
+document.querySelector(".setup-bar").append(controls);
 let info = null;
 let dir = "";
 let startup = true;
@@ -68,7 +76,6 @@ async function pick() {
   render();
 }
 
-$("close").addEventListener("click", () => invoke("setup_close"));
 $("pick").addEventListener("click", pick);
 $("startup").addEventListener("click", () => {
   startup = !startup;
