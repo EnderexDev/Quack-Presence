@@ -429,5 +429,8 @@ export function createBench(ctx) {
     for (const p of started.reverse()) await p.stop().catch(() => {});
   }
 
-  return { expect, checks, log, sleep, waitUntil, startApp, startInstaller, stopAll, tool, outDir, runDir, HIT };
+  /** The session's last input tick and the foreground as the bench desktop sees it (read only) */
+  const inputState = () => tool("input");
+
+  return { expect, checks, log, sleep, waitUntil, startApp, startInstaller, stopAll, tool, inputState, outDir, runDir, HIT };
 }

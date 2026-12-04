@@ -68,6 +68,11 @@ export default async function facts(b) {
   await b.sleep(400);
   out.fact2.installerToggleMaximizeCommand += `, maximized after: ${spWin.info().maximized}`;
   b.expect("installer does not maximise on the drag-region double-click command", !spWin.info().maximized);
+  // The native path too, on the undecorated non-resizable window (the shape Settings will take)
+  spWin.captionDoubleClick(spWin.info().rect.w / 2, 12);
+  await b.sleep(400);
+  out.fact2.installerCaptionDoubleClick = { maximizedAfter: spWin.info().maximized, maximizeBox: spWin.info().styles.maximizeBox };
+  b.expect("installer does not maximise on a native caption double click", !spWin.info().maximized);
   out.installer.hit = { bar: spWin.hit(spWin.info().rect.w / 2, 12), edge: spWin.hit(1, 200) };
   await sp.click("#close");
   await Promise.race([setup.exited, b.sleep(10000)]);

@@ -19,6 +19,7 @@
 //   hittest <hwnd> <x> <y>    WM_NCHITTEST by SendMessage, x y in window coordinates (physical px)
 //   procs <pid,...>           JSON: every process descending from those pids, with command lines
 //   colours <file.png>        JSON: size and distinct colours on a 64x64 grid (a blank capture has 1)
+//   input                     JSON: tick, the session's last input tick, the foreground seen from here
 //   sysclose <hwnd>           WM_SYSCOMMAND SC_CLOSE by message: what the native X does
 //   ncdblclick <hwnd> <x> <y> WM_NCLBUTTONDBLCLK on HTCAPTION by message: a caption double click
 using System;
@@ -138,6 +139,7 @@ static class Program
                 case "hittest": Out(HitTest(Hwnd(args[1]), int.Parse(args[2]), int.Parse(args[3]))); return 0;
                 case "procs": Out(Procs(ParsePids(args[1]))); return 0;
                 case "colours": Out(Colours(args[1])); return 0;
+                case "input": Out(InputState()); return 0;
                 case "sysclose": Out(Message(Hwnd(args[1]), 0x0112 /* WM_SYSCOMMAND */, new IntPtr(0xF060) /* SC_CLOSE */, IntPtr.Zero)); return 0;
                 case "ncdblclick": Out(NcDoubleClick(Hwnd(args[1]), int.Parse(args[2]), int.Parse(args[3]))); return 0;
                 default: Console.Error.WriteLine("usage: see the header of wintool.cs"); return 2;
@@ -280,6 +282,14 @@ static class Program
         }
     }
 
+    /** The session's last input tick (any keyboard or mouse input, injected or real) and the foreground as this desktop sees it */
+    static Dictionary<string, object> InputState()
+    {
+        var li = new W.LASTINPUTINFO { cbSize = 8 }; W.GetLastInputInfo(ref li);
+        var fg = W.GetForegroundWindow(); int pid; W.GetWindowThreadProcessId(fg, out pid);
+        return new Dictionary<string, object> { { "tick", W.GetTickCount() }, { "lastInput", li.dwTime }, { "foreground", fg.ToInt64() }, { "foregroundPid", pid } };
+    }
+
     static Dictionary<string, object> Message(IntPtr h, int msg, IntPtr w, IntPtr l)
     {
         IntPtr result;
@@ -412,9 +422,24 @@ static class Program
                 { "jobPids", pids }, { "myWindowsOnYourDesktop", mineWins },
             }));
         };
+        // The caller (run.mjs) gone means nobody waits for this run: kill the job and leave, so no
+        // process stays alive unseen on the bench desktop
+        Process caller = null;
+        int callerPid;
+        if (int.TryParse(Environment.GetEnvironmentVariable("QP_BENCH_CALLER") ?? "", out callerPid))
+            try { caller = Process.GetProcessById(callerPid); } catch { }
         var monitor = new Thread(() =>
         {
-            while (!stop.WaitOne(100)) sample();
+            while (!stop.WaitOne(100))
+            {
+                sample();
+                if (caller != null && caller.HasExited)
+                {
+                    lock (gate) { if (job != IntPtr.Zero) W.TerminateJobObject(job, 1); }
+                    Console.Error.WriteLine("wintool: the caller exited, the bench job was killed");
+                    Environment.Exit(4);
+                }
+            }
         }) { IsBackground = true };
         // Baseline before anything exists
         for (int i = 0; i < 5; i++) { sample(); Thread.Sleep(100); }

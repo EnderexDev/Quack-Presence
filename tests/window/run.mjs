@@ -7,6 +7,8 @@
 //   --scenario  default tests/window/scenarios/master.mjs
 //   --exe       default app/src-tauri/target/release/quack-presence-tray.exe
 //   --keep      keep the run folder (%TEMP%\qp-bench\run-<time>: logs, the fake --dir, WebView2 data)
+//   --timeout   seconds before the whole run is killed (default 180). If run.mjs itself dies,
+//               wintool sees it within 100 ms and kills every bench process too.
 // Exit code 0 only when every check passed, the desktop monitor is clean and Bruno's installed
 // copy is untouched. Takes about 30 s.
 //
@@ -33,14 +35,23 @@
 //   page.waitFor(sel | "js:expr"), page.exists, page.text, page.style(sel, ["prop"]), page.ev(js)
 //   page.click(sel), page.clickText("Cancelar"), page.key("Escape"), page.dragRegion(sel)
 //   page.shot(name)          Chromium's capture to <out>/<name>.png, checked not blank
-//   win.info()               rect, client, visible, minimized, maximized, styles, DWM attributes
+//   win.info()               rect, client, visible, minimized, maximized, styles, DWM attributes.
+//                            styles.caption is true on undecorated Tauri windows too (tao keeps
+//                            WS_CAPTION and hides the frame): tell decorations apart by client vs
+//                            frame (the 38 px native title bar) or by win.hit() on the top band.
+//   b.inputState()           the session's last input tick (read only), see focus-probe.mjs
 //   win.hit(x, y)            WM_NCHITTEST in window pixels, by message: { code, name }
 //   win.print(name)          PrintWindow flag 2 to <out>/<name>.png; win.exists()
 //   win.sysClose()           what the native X does (WM_SYSCOMMAND SC_CLOSE, a message)
 //   win.captionDoubleClick(x, y)  a native caption double click (WM_NCLBUTTONDBLCLK, a message)
 //   b.expect(name, ok, detail) a check (fails the run, the scenario goes on); b.waitUntil; b.sleep
 // Scenarios today: master.mjs (the three screens, run by default), facts.mjs (frame, X and
-// maximise facts for the title bar redesign, into <out>/facts.json).
+// maximise facts for the title bar redesign, into <out>/facts.json), focus-probe.mjs (proof that
+// the app's set_focus, which taps Alt by SendInput when SetForegroundWindow fails, puts no key
+// into Bruno's session from the bench desktop).
+// Limits: PrintWindow draws neither the DWM shadow nor the Windows 11 rounded corners (transparent
+// corners come out black); read them from win.info().dwm and the docs, or look on a real screen.
+// The page guard holds for pages this bench connected to, on Tauri's ipc.localhost path.
 // A child branched before the commit that added bench_toggle_panel to main.rs cannot open the panel.
 //
 // WHAT IT MUST NEVER DO (Bruno uses this PC while it runs; a test once clicked his video)
@@ -52,7 +63,7 @@
 //   - His installed copy (%LOCALAPPDATA%\Quack Presence, its config.json, the Run key, its
 //     WebView2 folder, his Discord card) is never closed, killed or written. Kill only PIDs this
 //     bench started (the job does it). Never run presence.mjs: the fake feed plays it.
-//   - Pages cannot reach open_file, quit, reconnect, set_startup, update_now, check_update_now,
+//   - Connected pages cannot reach open_file, quit, reconnect, set_startup, update_now, check_update_now,
 //     setup_install, setup_pick_folder or setup_launch (lib.mjs wraps the Tauri invoke), and
 //     click() refuses Instalar, Trocar, Abrir, Sair, Reconectar, Atualizar, Verificar. Do not
 //     work around either: each one writes outside the run folder or opens a window on his desktop.
@@ -74,6 +85,7 @@ const exe = path.resolve(arg("--exe", path.join(REPO, "app/src-tauri/target/rele
 const outDir = path.resolve(arg("--out", path.join(ROOT, `out-${stamp}`)));
 const scenario = path.resolve(arg("--scenario", path.join(HERE, "scenarios/master.mjs")));
 const keep = process.argv.includes("--keep");
+const timeoutS = Number(arg("--timeout", 180));
 const runDir = path.join(ROOT, `run-${stamp}-${process.pid}`);
 const desktop = `qp-bench-${process.pid}`;
 
@@ -110,7 +122,15 @@ function wintoolExe() {
   if (fs.existsSync(dest)) return dest;
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   const csc = path.join(process.env.WINDIR ?? "C:\\Windows", "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe");
-  execFileSync(csc, ["-nologo", "-target:exe", "-platform:x64", `-out:${dest}`, "-r:System.Drawing.dll", "-r:System.Management.dll", "-r:System.Web.Extensions.dll", src], { stdio: "inherit", windowsHide: true });
+  // To a name of its own, then renamed: two benches compiling at once never run a half-written exe
+  const tmp = `${dest}.${process.pid}.exe`;
+  execFileSync(csc, ["-nologo", "-target:exe", "-platform:x64", `-out:${tmp}`, "-r:System.Drawing.dll", "-r:System.Management.dll", "-r:System.Web.Extensions.dll", src], { stdio: "inherit", windowsHide: true });
+  try {
+    fs.renameSync(tmp, dest);
+  } catch {
+    // The other bench won the rename: its copy is the same source
+    fs.rmSync(tmp, { force: true });
+  }
   return dest;
 }
 
@@ -153,7 +173,17 @@ fs.writeFileSync(ctxFile, JSON.stringify({ wintool, runDir, outDir, appExe, setu
 console.log(`bench: desktop ${desktop}, run ${runDir}, out ${outDir}`);
 
 const monitorFile = path.join(outDir, "monitor.jsonl");
-const child = spawn(wintool, ["launch", desktop, monitorFile, process.execPath, path.join(HERE, "inner.mjs"), ctxFile], { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+const child = spawn(wintool, ["launch", desktop, monitorFile, process.execPath, path.join(HERE, "inner.mjs"), ctxFile], {
+  stdio: ["ignore", "pipe", "pipe"],
+  windowsHide: true,
+  // wintool kills the whole job if this process dies first
+  env: { ...process.env, QP_BENCH_CALLER: String(process.pid) },
+});
+// The deadline: killing wintool closes the job handle, and the job's kill-on-close ends every process in it
+const deadline = setTimeout(() => {
+  console.error(`bench: no result after ${timeoutS} s, killing the run`);
+  child.kill();
+}, timeoutS * 1000);
 let text = "";
 child.stdout.on("data", (d) => {
   text += d;
@@ -168,6 +198,7 @@ child.stdout.on("data", (d) => {
 const lines = [];
 child.stderr.on("data", (d) => process.stderr.write(d));
 const code = await new Promise((r) => child.on("exit", r));
+clearTimeout(deadline);
 if (text.trim()) lines.push(text.trim());
 
 const resultLine = lines.find((l) => l.startsWith("BENCH-RESULT "));
