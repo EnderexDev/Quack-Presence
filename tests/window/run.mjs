@@ -75,9 +75,16 @@ import path from "node:path";
 
 const HERE = import.meta.dirname;
 const REPO = path.resolve(HERE, "../..");
+const fail = (msg) => {
+  console.error("bench: " + msg);
+  process.exit(2);
+};
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(name);
-  return i > 0 ? process.argv[i + 1] : fallback;
+  if (i < 0) return fallback;
+  const value = process.argv[i + 1];
+  if (value === undefined || value.startsWith("--")) fail(`${name} needs a value`);
+  return value;
 };
 const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
 const ROOT = path.join(os.tmpdir(), "qp-bench");
@@ -86,13 +93,9 @@ const outDir = path.resolve(arg("--out", path.join(ROOT, `out-${stamp}`)));
 const scenario = path.resolve(arg("--scenario", path.join(HERE, "scenarios/master.mjs")));
 const keep = process.argv.includes("--keep");
 const timeoutS = Number(arg("--timeout", 180));
+if (!Number.isFinite(timeoutS) || timeoutS <= 0) fail("--timeout takes a number of seconds above 0");
 const runDir = path.join(ROOT, `run-${stamp}-${process.pid}`);
 const desktop = `qp-bench-${process.pid}`;
-
-const fail = (msg) => {
-  console.error("bench: " + msg);
-  process.exit(2);
-};
 if (!fs.existsSync(exe)) fail(`no exe at ${exe}: run cargo build --release in app/src-tauri first`);
 if (!fs.existsSync(scenario)) fail(`no scenario at ${scenario}`);
 

@@ -50,7 +50,14 @@ export function createBench(ctx) {
   const log = (...a) => console.log("  ", ...a);
 
   function tool(...args) {
-    const text = execFileSync(wintool, args.map(String), { encoding: "utf8", windowsHide: true }).trim();
+    let text;
+    try {
+      text = execFileSync(wintool, args.map(String), { encoding: "utf8", windowsHide: true }).trim();
+    } catch (e) {
+      // wintool exits 1 with its error as JSON on stdout: keep that message, not node's
+      text = String(e.stdout ?? "").trim();
+      if (!text.startsWith("{")) throw new Error(`wintool ${args[0]} failed: ${e.message}`);
+    }
     const value = JSON.parse(text.split("\n").pop());
     if (value && value.error) throw new Error(`wintool ${args[0]}: ${value.error}`);
     return value;
@@ -270,6 +277,19 @@ export function createBench(ctx) {
       },
       lines: [],
     };
+    /**
+     * Closes stdin (the app reads that as presence.mjs gone and exits) and waits 8 s; past that it
+     * kills the pid. { code, killed }: killed true means the app did not exit on its own.
+     */
+    proc.stop = async () => {
+      if (!proc.alive) return { code: exitCode, killed: false };
+      child.stdin.end();
+      const code = await Promise.race([exited, sleep(8000).then(() => null)]);
+      if (code !== null) return { code, killed: false };
+      log(`${kind}: did not exit after stdin closed, killing pid ${child.pid}`);
+      child.kill();
+      return { code: await exited, killed: true };
+    };
     child.stderr.on("data", (d) => fs.appendFileSync(path.join(runDir, `${kind}.stderr.log`), d));
     started.push(proc);
     log(`${kind}: pid ${child.pid}, DevTools port ${port}`);
@@ -326,17 +346,6 @@ export function createBench(ctx) {
       const hit = proc.windows().filter((w) => w.rect.x === t.x && w.rect.y === t.y && w.rect.w === t.w && w.rect.h === t.h);
       if (hit.length === 0) throw new Error(`no native window at ${JSON.stringify(t)} for ${page.name}`);
       return nativeWindow(hit.find((w) => w.visible) ?? hit[0], t.label);
-    };
-    proc.stop = async () => {
-      if (!proc.alive) return exitCode;
-      child.stdin.end();
-      const code = await Promise.race([exited, sleep(8000).then(() => null)]);
-      if (code === null) {
-        log(`${kind}: did not exit after stdin closed, killing pid ${child.pid}`);
-        child.kill();
-        return exited;
-      }
-      return code;
     };
     return proc;
   }

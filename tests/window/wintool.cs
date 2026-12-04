@@ -342,6 +342,8 @@ static class Program
 
     // ---------- launch: the hidden desktop, the job and the monitor of Bruno's desktop ----------
 
+    static int JobQueryFailures = 0;
+
     static List<int> JobPids(IntPtr job)
     {
         var list = new List<int>();
@@ -353,6 +355,11 @@ static class Program
             {
                 int n = Marshal.ReadInt32(buf, 4);
                 for (int i = 0; i < n; i++) list.Add((int)Marshal.ReadIntPtr(buf, 8 + i * IntPtr.Size).ToInt64());
+            }
+            else
+            {
+                // An empty list here would read as "nothing alive": the verdict counts the failure instead
+                JobQueryFailures++;
             }
         }
         finally { Marshal.FreeHGlobal(buf); }
@@ -496,13 +503,13 @@ static class Program
         bool closed = W.CloseDesktop(desk);
         File.WriteAllLines(monitorFile, samples.ToArray());
 
-        bool clean = fgMine == 0 && windowsMine == 0 && cursorMovesNoInput == 0 && after == 0;
+        bool clean = fgMine == 0 && windowsMine == 0 && cursorMovesNoInput == 0 && after == 0 && JobQueryFailures == 0;
         Out(new Dictionary<string, object> {
             { "verdict", clean ? "clean" : "FAILED" }, { "exitCode", code }, { "desktop", si.lpDesktop }, { "yourDesktop", ourDesk },
             { "samples", n }, { "foregroundWasMine", fgMine }, { "myWindowsOnYourDesktop", windowsMine }, { "visibleOnes", visibleMine },
             { "cursorMovedWithoutInput", cursorMovesNoInput }, { "foregroundPids", new List<string>(foregrounds) },
             { "jobPidsSeen", new List<int>(jobPids) }, { "leftAtEnd", left }, { "killedByJob", killed }, { "aliveAfter", after },
-            { "desktopClosed", closed }, { "monitor", monitorFile },
+            { "desktopClosed", closed }, { "jobQueryFailures", JobQueryFailures }, { "monitor", monitorFile },
         });
         return clean ? 0 : 3;
     }

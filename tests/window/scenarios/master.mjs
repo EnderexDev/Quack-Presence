@@ -91,6 +91,6 @@ export default async function master(b) {
   b.expect("installer's close button ends its process", code !== "timeout", `exit ${code}`);
 
   const stopped = await app.stop();
-  b.expect("tray app exits when its stdin closes", stopped !== null, `exit ${stopped}`);
+  b.expect("tray app exits on its own when its stdin closes", !stopped.killed, `exit ${stopped.code}`);
   fs.writeFileSync(path.join(b.outDir, "facts.json"), JSON.stringify(facts, null, 2));
 }
