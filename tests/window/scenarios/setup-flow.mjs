@@ -47,6 +47,9 @@ const domClick = (sp, id) => sp.ev(`document.getElementById(${JSON.stringify(id)
 
 const sameKeys = (o, keys) => o && typeof o === "object" && JSON.stringify(Object.keys(o).sort()) === JSON.stringify([...keys].sort());
 
+/** Every faked request so far answered and counted (the count rises when DevTools confirms the answer, a moment after the page sees it) */
+const settled = (b, sp) => b.waitUntil("faked answers counted", () => sp.fakeStats.seen === sp.fakeStats.fulfilled && sp.fakeCalls.every((c) => !c.pending), 3000).catch(() => false);
+
 async function ended(b, proc) {
   const code = await Promise.race([proc.exited, b.sleep(10000).then(() => "timeout")]);
   if (code === "timeout") await proc.stop();
@@ -90,10 +93,13 @@ async function answerInstall(b, control, n, answer) {
 function traces(b, setup, dirs) {
   const temp = path.join(b.runDir, "temp-setup");
   const extracted = fs.existsSync(temp) ? fs.readdirSync(temp).filter((f) => /^Quack-Presence-Install-/i.test(f)) : [];
-  let children = [];
+  // A failed read is reported as a child, never as "no child": the check must not pass on no data
+  let children;
   try {
     children = b.tool("procs", setup.pid).filter((p) => !/msedgewebview2/i.test(p.name) && p.pid !== setup.pid).map((p) => p.name);
-  } catch {}
+  } catch (e) {
+    children = [`procs failed: ${e.message}`];
+  }
   return { start: fs.existsSync(dirs.start), picked: fs.existsSync(dirs.picked), extracted, children };
 }
 
@@ -169,6 +175,7 @@ export default async function setupFlow(b) {
     b.expect("Abrir sends setup_launch with { dir: the installed folder } (setup.rs:642)", sameKeys(launch.args, ["dir"]) && launch.args.dir === dirs.picked, launch.args);
 
     // Nothing reached setup.rs
+    await settled(b, sp);
     const installs = sp.fakeCalls.filter((c) => c.cmd === "setup_install");
     b.expect("run 1: every faked request was answered by the fake, none let through", sp.fakeStats.seen === sp.fakeStats.fulfilled && sp.fakeStats.seen === sp.fakeCalls.length && installs.length === 2 && installs.every((c) => !c.pending), { stats: sp.fakeStats, calls: sp.fakeCalls.map((c) => c.cmd) });
     b.expect("run 1: the guard still answers a blocked command (Tauri still on ipc.localhost)", await sp.guardHolds());
@@ -192,6 +199,7 @@ export default async function setupFlow(b) {
     await answerInstall(b, two.control, 1, { error: FAIL_TEXT });
     await two.sp.waitFor("js:document.getElementById('line').classList.contains('bad')", 3000);
     const S = await state(two.sp);
+    await settled(b, two.sp);
     const call = two.sp.fakeCalls.find((c) => c.cmd === "setup_install");
     b.expect("run 2: the defaults go in the payload (start folder, startup on, atalho off)", call && call.args.dir === dirs.start && call.args.startup === true && call.args.desktop === false, call?.args);
     b.expect("run 2: failure shows the error and Fechar, a way out", S.line === FAIL_TEXT && S.bad && S.close && S.install.text === "Tentar de novo", S);

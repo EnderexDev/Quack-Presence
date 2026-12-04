@@ -195,8 +195,9 @@ export function createBench(ctx) {
         value = `bancada: o falso de ${cmd} falhou: ${e.message}`;
       } finally {
         call.answer = ok ? { ok: value } : { error: value };
-        call.pending = false;
         await fulfill(requestId, ok, value).then(() => fakeStats.fulfilled++, (e) => log(`${name}: answer to ${cmd} not sent: ${e.message}`));
+        // Only once the answer is on the wire (and counted): a scenario that waits for !pending then reads fakeStats sees it
+        call.pending = false;
       }
     }
     let probing = true;
