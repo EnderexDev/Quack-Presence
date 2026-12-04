@@ -2,6 +2,8 @@
   O instalador (setup.html), por cima de base.css. A janela é a do setup.rs: 460 x 490, sem
   moldura e sem redimensionar. O molde é o instalador do Quackify (src/styles/components/setup.css):
   uma barra fina para arrastar, a marca no meio, a linha de estado, as opções e uma ação só.
+  No estilo novo (spec de 04/12/26) a barra leva os botões da janela do kit (minimizar e fechar) e
+  as opções ficam num painel solto (.panel de base.css).
   Fica de fora o que o Quackify tem e este app não leva: a aura amarela, o anel girando na logo,
   o brilho embaixo do botão e o pulo no fim. O único movimento é a barra enquanto instala, e ela
   some quando a instalação acaba.
@@ -10,18 +12,18 @@ body.setupbody { background: var(--bg); }
 
 .setup { height: 100%; display: flex; flex-direction: column; }
 
-/* ---------- Barra de arrastar ---------- */
+/* ---------- Barra de arrastar, com os botões da janela ---------- */
+/* A altura da barra do kit; o fechar fica a 7 px da borda, como no mockup */
 .setup-bar {
-  display: flex; align-items: center; justify-content: space-between; flex: none;
-  height: 40px; padding: 0 6px 0 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none;
+  height: var(--kit-titlebar-h); padding: 0 7px 0 14px;
 }
-.setup-title { font-size: 12px; font-weight: 600; color: var(--muted); }
-.setup-close svg { width: 14px; height: 14px; }
+.setup-title { min-width: 0; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Corpo: a marca e o estado em cima, as opções e a ação embaixo ---------- */
 .setup-body {
   flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px;
-  padding: 0 28px 22px;
+  padding: 0 22px 22px;
   /* Um erro muito comprido não empurra o botão para fora da janela: o corpo rola */
   overflow-y: auto;
 }
@@ -67,10 +69,12 @@ body.setupbody { background: var(--bg); }
 }
 @keyframes setup-slide { from { transform: translateX(-100%); } to { transform: translateX(286%); } }
 
-/* ---------- Opções ---------- */
+/* ---------- Opções, num painel solto ---------- */
+/* O painel (fundo, raio e sombra) vem de .panel em base.css; o caminho que perde o começo (.path)
+   também. O filete entre as linhas fica aqui, já que o .panel não traz um */
 .setup-opts { flex: none; }
-/* O filete entre as linhas e o caminho que perde o começo (.path) vêm de base.css */
-.setup-row { min-height: 48px; padding: 8px 10px 8px 14px; }
+.setup-row { min-height: 50px; padding: 8px 12px 8px 14px; }
+.setup-row + .setup-row { border-top: 1px solid var(--line); }
 
 /* ---------- A ação: amarela, na largura do próprio texto ---------- */
 /* Sem o Node ou carregando, o Instalar fica desligado e neutro (base.css .btn.primary:disabled) */
