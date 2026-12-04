@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "As duas janelas só falam com os comandos do próprio app",
+  "description": "As duas janelas só falam com os comandos do próprio app; minimizar e arrastar pela faixa de cima são da barra própria das configurações",
   "windows": ["settings", "tray"],
-  "permissions": ["core:default", "core:window:allow-hide"]
+  "permissions": ["core:default", "core:window:allow-hide", "core:window:allow-minimize", "core:window:allow-start-dragging"]
 }

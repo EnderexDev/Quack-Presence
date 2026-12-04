@@ -1,100 +1,112 @@
 /*
-  A janela de configurações (settings.html), por cima de base.css. O desenho é o da tela de
-  configurações do Quackify (views/settings.css): grupos com rótulo, linhas com o controle à
-  direita, segmentados. Três abas para caber na janela sem uma rolagem comprida. Amarelo só na logo
-  e no Salvar (e no Abrir config.json da tela de erro, que é a ação dela).
+  A janela de configurações (settings.html), por cima de kit.css e base.css. Estilo novo (spec
+  "Estilo novo: painéis soltos e barra de título própria", opção A do mockup): janela larga sem a
+  moldura do Windows, o trilho de ícones num painel à esquerda, a faixa de cima que arrasta a
+  janela, o título grande com parte apagada, a prévia do card num painel fixo à esquerda, as
+  opções da aba em painéis à direita e o rodapé solto. Amarelo só na logo e no Salvar (e no
+  Abrir config.json da tela de erro, que é a ação dela).
 */
-.app { display: flex; flex-direction: column; height: 100%; }
+.app { display: flex; gap: 10px; height: 100%; padding: 10px; }
+/* A coluna da direita: faixa, título, conteúdo e rodapé */
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 
-/* ---------- Topo: marca à esquerda, o estado do card à direita ---------- */
-.top { display: flex; align-items: center; gap: 12px; padding: 16px 20px 12px; flex: none; }
-.pill {
-  display: inline-flex; align-items: center; gap: 8px; flex: none;
-  height: 28px; padding: 0 12px 0 10px; border-radius: var(--r-pill);
-  background: var(--surface-1); border: 1px solid var(--line);
-  font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap;
+/* ---------- Trilho de ícones ---------- */
+.rail { flex: none; width: 54px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; border-radius: var(--kit-r-panel); }
+.rail .logo { width: 30px; height: 30px; margin-bottom: 8px; }
+.rail .tabs { display: flex; flex-direction: column; gap: 6px; }
+.nb {
+  display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 12px;
+  color: var(--muted); transition: background var(--t-fast), color var(--t-fast);
 }
-.pill.live { color: var(--text); }
-.pill.bad { color: var(--danger-text); }
+.nb svg { width: 18px; height: 18px; }
+.nb:hover { color: var(--text); background: var(--surface-2); }
+/* A aba aberta: quadrado claro com o ícone escuro, nunca amarelo */
+.nb.on, .nb.on:hover { background: var(--text); color: var(--bg); }
 
-/* ---------- Abas (o índice das configurações do Quackify, deitado) ---------- */
-.tabs { display: flex; gap: 4px; padding: 0 16px 10px; flex: none; border-bottom: 1px solid var(--line); }
-.tabs button {
-  height: 32px; padding: 0 14px; border-radius: var(--r-pill);
-  font-size: 13px; font-weight: 600; color: var(--muted);
-  transition: background var(--t-fast), color var(--t-fast);
-}
-.tabs button:hover { color: var(--text); }
-.tabs button.on { background: var(--surface-2); color: var(--text); }
+/* ---------- Faixa de cima: arrasta a janela (data-tauri-drag-region="deep") ---------- */
+.strip { display: flex; align-items: center; gap: 10px; height: 32px; padding-left: 6px; flex: none; }
+.crumb { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumb .slash { color: var(--faint); }
+.crumb b { color: var(--text); font-weight: 600; }
 
-/* ---------- Conteúdo ---------- */
-/* 20 de cada lado: 8 de margem mais os 12 da barra de rolagem, sempre reservados */
-.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 8px 12px 20px; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 16px; }
-.group { display: flex; flex-direction: column; gap: 8px; }
-.group > .label { padding-left: 4px; }
-.pad { padding: 14px; }
-.note { margin: 0; padding: 0 4px; font-size: 12px; line-height: 1.45; color: var(--muted); }
-.sheet .note { padding: 0 2px; }
-/* No rodapé, ao lado do botão do config.json: duas linhas curtas, sem empurrar Cancelar e Salvar */
-.foot-note { margin: 0 8px 0 0; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+/* ---------- Título grande com parte apagada ---------- */
+.big-title { margin: 0; padding: 4px 6px 2px; font-size: 27px; font-weight: 650; line-height: 1.1; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.big-title .dim { color: var(--faint); }
 
-/* O card e o modo, como o bloco do agora na bandeja */
-.card .presence img { width: 64px; height: 64px; }
-.card .pick { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
-.card .pick .label { padding-left: 2px; }
+/* ---------- Corpo: a prévia à esquerda, a aba à direita ---------- */
+.body { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px; }
+.side { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+/* Nas abas Card e Comportamento a coluna inteira rola quando não cabe; em Projetos rola só a lista */
+.side.scroll { overflow-y: auto; }
+.scroll::-webkit-scrollbar { width: 9px; }
+.side > .panel { flex: none; }
 
-/* Os cinco tipos: cabem numa linha de 410 px; se a janela crescer a fonte, quebram em duas */
-.seg.types button { padding: 0 6px; }
+/* A prévia do card e o modo, em todas as abas */
+.card-panel { display: flex; flex-direction: column; gap: 14px; padding: 14px; min-height: 0; }
+.card-panel .presence { align-items: flex-start; }
+.card-panel .presence img { width: 72px; height: 72px; }
+/* O painel tem 300 de largura: uma linha comprida do modo (o completo) quebra em vez de perder o
+   fim, e todo {campo} fica à vista para o interruptor dele mostrar o efeito */
+.card-panel .presence .ln { white-space: normal; overflow: visible; }
+.pick { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+/* Um rótulo com uma nota embaixo, no topo de um painel */
+.sec-head { display: flex; flex-direction: column; gap: 4px; }
+.panel-sec.pick { gap: 9px; }
+.note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
 
 /* ---------- Linhas ---------- */
-.field { min-height: 52px; padding: 10px 14px; }
+/* 46 e 8: a aba Comportamento cabe nos 556 da janela sem rolar, mesmo com os três avisos de número corrigido */
+.field { min-height: 46px; padding: 8px 14px; }
 .field .title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field .sub { margin-top: 1px; }
-.field .sub.fix { color: var(--danger-text); }
 label.field { cursor: pointer; }
+.panel > .field + .field, .panel > .panel-sec + .field, .panel > .field + .panel-sec { border-top: 1px solid var(--line); }
 
 /* Os seis campos do card em duas colunas, com a linha entre elas */
 .toggles { display: grid; grid-template-columns: 1fr 1fr; }
-.sheet.toggles > * { border-top: 0; }
-.sheet.toggles > :nth-child(n + 3) { border-top: 1px solid var(--line); }
+.panel-sec.toggles { padding: 0; }
+.toggles .field { min-height: 44px; padding-block: 8px; }
+.toggles > :nth-child(n + 3) { border-top: 1px solid var(--line); }
 .toggles > :nth-child(odd) { border-right: 1px solid var(--line); }
-.toggles .field { min-height: 46px; padding-block: 8px; }
 
-/* Segmentado do tamanho do conteúdo, à direita de uma linha */
-.seg.fit { flex: none; }
-.seg.small button { height: 26px; padding: 0 10px; font-size: 12px; }
+/* ---------- Números grandes (o .metric e o input.big-num vêm do base.css) ---------- */
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+/* Um número sozinho (o intervalo) usa a linha inteira: o aviso de valor corrigido cabe numa linha */
+.metrics > :only-child { grid-column: 1 / -1; }
+.metric .sub { font-size: 12px; line-height: 1.35; color: var(--muted); }
+.metric .sub.fix { color: var(--danger-text); }
+.metric:has(.sub.fix) input.big-num { border-bottom-color: color-mix(in srgb, var(--danger) 70%, transparent); }
 
-/* Projetos: o escondido fica apagado, como uma opção que não vale no Quackify */
+/* ---------- Pílulas pequenas (a lista de projetos) ---------- */
+.pills.small { flex: none; gap: 4px; }
+.pills.small .kit-pill { height: 26px; padding: 0 10px; font-size: 12px; }
+.pills.fit { flex: none; }
+
+/* ---------- Projetos ---------- */
+/* O painel encolhe até a lista e não passa da coluna: a lista rola dentro dele */
+.side > .list-panel { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.list { flex: 1; min-height: 0; overflow-y: auto; }
+.list > * + * { border-top: 1px solid var(--line); }
+/* O escondido fica apagado e riscado, como uma opção que não vale */
 .project .grow { transition: opacity var(--t-fast); }
 .project.gone .grow { opacity: 0.45; }
 .project.gone .title { text-decoration: line-through; text-decoration-color: var(--faint); }
-.empty { color: var(--muted); font-size: 12.5px; }
+.empty { padding: 14px; color: var(--muted); font-size: 12.5px; }
 
-/* ---------- Número ---------- */
-.num {
-  flex: none; width: 76px; height: 32px; padding: 0 12px; border-radius: var(--r-sm);
-  background: var(--surface-2); border: 1px solid var(--line); outline: none;
-  font: inherit; font-size: 13px; font-weight: 600; color: var(--text); text-align: right;
-  font-variant-numeric: tabular-nums; user-select: text;
-  transition: border-color var(--t-fast), background var(--t-fast);
-}
-.num:hover { background: var(--surface-3); }
-.num:focus { border-color: var(--muted); background: var(--surface-3); }
-.num::-webkit-inner-spin-button, .num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.field:has(.sub.fix) .num { border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
-
-/* ---------- Rodapé ---------- */
-.foot { display: flex; align-items: center; gap: 8px; flex: none; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+/* ---------- Rodapé solto ---------- */
+.dock { flex: none; }
+.foot-note { margin: 0 8px 0 6px; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
 /* O aviso de salvo sobe acima do rodapé, sem cobrir os botões */
-.toast { bottom: 70px; }
+.toast { bottom: 76px; }
 
 /* ---------- config.json inválido ---------- */
-.broken { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 48px 64px; text-align: center; }
+.broken { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 48px 24px; text-align: center; }
 .broken .badge { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 6px; border-radius: 50%; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
 .broken .badge svg { width: 24px; height: 24px; }
 .broken h2 { margin: 0; font-size: 17px; font-weight: 700; }
 .broken p { margin: 0 0 8px; color: var(--muted); line-height: 1.5; text-wrap: balance; }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabs button, .num, .project .grow { transition: none; }
+  .nb, .project .grow { transition: none; }
 }
