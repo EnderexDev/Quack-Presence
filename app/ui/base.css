@@ -208,15 +208,25 @@ body.paused *, body.paused *::before, body.paused *::after { animation-play-stat
 /* A pílula do kit num <button>: o nome nunca quebra, e a não escolhida acende no hover */
 .kit-pill { white-space: nowrap; transition: background var(--t-fast), color var(--t-fast); }
 .kit-pill:not(.on):not(:disabled):hover { color: var(--text); background: var(--surface-3); }
+/* O controle segmentado (.kit-seg), igual nas configurações e na bandeja: a escolhida é clara com a
+   letra escura, como a .kit-pill.on (o kit pinta com --surface-3 e a letra clara), seja o próprio
+   botão (sem a pílula que desliza) ou a .kit-seg-pill embaixo dele; a não escolhida acende no
+   hover como a .kit-pill (o kit só troca a letra) */
+.kit-seg:not(:has(.kit-seg-pill)) .kit-seg-btn.on, .kit-seg-pill { background: var(--text); }
+.kit-seg-btn.on, .kit-seg-btn.on:hover { color: var(--bg); }
+.kit-seg-btn { transition: color var(--t-fast), background var(--t-fast); }
+.kit-seg-btn:not(.on):hover { background: var(--surface-3); }
 
-/* ---------- Painel solto ---------- */
-/* Um bloco sobre o --bg da janela, com o raio e a sombra do kit e espaço entre um e outro.
-   A sombra é a do .kit-panel com a cor do kit; o raio é o de card (18), não o de painel (20)
-   que o .kit-panel traria. As partes de um painel (.panel-sec) se separam por um filete */
-.panel, .dock {
-  min-width: 0; background: var(--panel); border: 1px solid var(--line);
-  border-radius: var(--kit-r-card); box-shadow: 0 10px 30px var(--kit-shadow-color);
-}
+/* O botão do canto de um painel (.kit-corner-btn), igual nas configurações e na bandeja: o fundo
+   --surface-2 e o hover --surface-3 de antes (o do kit é transparente, e --surface-2 no hover);
+   desligado (o Verificar procurando) não acende */
+.kit-corner-btn { background: var(--surface-2); }
+.kit-corner-btn:not(:disabled):hover { background: var(--surface-3); }
+.kit-corner-btn:disabled:hover { color: var(--muted); }
+.kit-corner-btn svg { width: 14px; height: 14px; }
+
+/* ---------- Partes de um painel ---------- */
+/* As partes de um painel do kit (.panel-sec num .kit-panel) se separam por um filete */
 .panel-sec { padding: 14px; min-width: 0; }
 .panel-sec + .panel-sec { border-top: 1px solid var(--line); }
 /* A primeira linha de um painel: o rótulo à esquerda e o botão pequeno no canto (.kit-icon-btn) */
@@ -230,30 +240,6 @@ body.paused *, body.paused *::before, body.paused *::after { animation-play-stat
 .pills { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .pills.caps .kit-pill { text-transform: capitalize; }
 
-/* ---------- Número grande e fino com rótulo pequeno ---------- */
-/* Só onde existe um número de verdade (a versão, os minutos e os segundos). Serve num <span> e
-   num <input> (os números editáveis das configurações): o input não herda a letra sozinho */
-.metric { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.metric-val { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.big-num {
-  font-family: var(--font); font-size: 30px; font-weight: 300; line-height: 1; letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap;
-}
-input.big-num {
-  width: 4ch; min-width: 0; margin: 0; padding: 0 0 2px; background: none; border: 0;
-  border-bottom: 1px dashed var(--surface-3); border-radius: 0; user-select: text;
-  transition: border-color var(--t-fast);
-}
-input.big-num:hover, input.big-num:focus { border-bottom-color: var(--muted); outline: none; }
-input.big-num:focus-visible { border-bottom: 1px solid var(--text); }
-input.big-num::-webkit-inner-spin-button, input.big-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-/* A unidade ao lado do número (min, s) */
-.unit { font-size: 12px; font-weight: 600; color: var(--muted); }
-
-/* ---------- Rodapé solto ---------- */
-/* Um painel (o visual de .panel, ver acima) com os botões em linha */
-.dock { display: flex; align-items: center; gap: 8px; padding: 9px 10px; }
-
 /* ---------- Selo de estado ---------- */
 /* A bolinha (.dot) e o estado em texto, numa pílula baixa: "No Discord", "Sem card", "Fora" */
 .state-pill {
@@ -266,5 +252,5 @@ input.big-num::-webkit-inner-spin-button, input.big-num::-webkit-outer-spin-butt
 .state-pill.bad { color: var(--danger-text); }
 
 @media (prefers-reduced-motion: reduce) {
-  .kit-icon-btn, .kit-pill, input.big-num { transition: none; }
+  .kit-icon-btn, .kit-pill, .kit-corner-btn, .kit-seg-btn { transition: none; }
 }

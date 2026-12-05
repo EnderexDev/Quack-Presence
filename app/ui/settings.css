@@ -51,10 +51,7 @@
    fim, e todo {campo} fica à vista para o interruptor dele mostrar o efeito */
 .card-panel .presence .ln { white-space: normal; overflow: visible; }
 .pick { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-/* O botão do canto no fundo e no hover de hoje (o do kit é transparente, e --surface-2 no hover) */
-.kit-corner-btn { background: var(--surface-2); }
-.kit-corner-btn:hover { background: var(--surface-3); }
-.kit-corner-btn svg { width: 14px; height: 14px; }
+/* O fundo, o hover e o ícone do botão do canto ficam no base.css (iguais na bandeja) */
 
 /* Um rótulo com uma nota embaixo, no topo de um painel */
 .sec-head { display: flex; flex-direction: column; gap: 4px; }
@@ -101,11 +98,7 @@ label.field { cursor: pointer; }
 /* Do tamanho das pílulas, à esquerda, como a fila de hoje; numa linha de painel, ao lado do nome */
 .pick > .kit-seg { align-self: flex-start; max-width: 100%; }
 .row > .kit-seg { flex: none; }
-/* A escolhida clara com a letra escura, como a pílula de hoje (o kit pinta com --surface-3), e a
-   não escolhida acende no hover (o kit só troca a letra) */
-.kit-seg:not(:has(.kit-seg-pill)) .kit-seg-btn.on { background: var(--text); color: var(--bg); }
-.kit-seg-btn { transition: color var(--t-fast), background var(--t-fast); }
-.kit-seg-btn:not(.on):hover { background: var(--surface-3); }
+/* As cores da escolhida e o hover das outras ficam no base.css (iguais na bandeja) */
 
 /* ---------- Projetos ---------- */
 /* O painel encolhe até a lista e não passa da coluna: a lista rola dentro dele */
