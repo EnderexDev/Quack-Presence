@@ -3,6 +3,8 @@
 import { call, dotFor, h, hideWindow, invoke, listen, start, toast } from "./common.js";
 
 let view = {};
+/** Os nomes dos modos da fila desenhada: com os mesmos nomes, render() só troca a escolha */
+let modesKey = "";
 /** Uma procura do botão Verificar em andamento */
 let checking = false;
 
@@ -35,16 +37,27 @@ function render() {
 
   const modes = document.getElementById("modes");
   const names = Object.keys(view.config?.modos ?? {});
-  modes.replaceChildren();
-  if (names.length) {
-    const active = view.config.modoAtivo;
-    // Com quatro ou mais, a fila fica mais justa (tray.css); o title guarda o nome se um cortar
-    const size = names.length >= 5 ? " many crowded" : names.length === 4 ? " many" : "";
-    modes.append(
-      h("span", { class: "label" }, "Modo do card"),
-      h("div", { class: `pills caps${size}` }, names.map((name) =>
-        h("button", { type: "button", class: name === active ? "kit-pill on" : "kit-pill", title: name, onclick: () => setMode(name) },
-          h("span", {}, name)))));
+  const active = view.config?.modoAtivo;
+  // Os mesmos modos de antes: só a escolha muda, e a pílula desliza até ela em vez de ser refeita
+  const key = JSON.stringify(names);
+  if (key !== modesKey) {
+    modesKey = key;
+    modes.replaceChildren();
+    if (names.length) {
+      // Com quatro ou mais, a fila fica mais justa (tray.css); o title guarda o nome se um cortar
+      const size = names.length >= 5 ? " many crowded" : names.length === 4 ? " many" : "";
+      modes.append(
+        h("span", { class: "label" }, "Modo do card"),
+        h("div", { class: `kit-seg${size}`, role: "radiogroup", "aria-label": "Modo do card" },
+          h("span", { class: "kit-seg-pill" }),
+          names.map((name) =>
+            h("button", { type: "button", class: "kit-seg-btn", role: "radio", title: name, onclick: () => setMode(name) },
+              h("span", {}, name)))));
+    }
+  }
+  for (const btn of modes.querySelectorAll(".kit-seg-btn")) {
+    btn.classList.toggle("on", btn.title === active);
+    btn.setAttribute("aria-checked", String(btn.title === active));
   }
   modes.classList.toggle("hidden", !names.length);
   fitPills();
@@ -54,25 +67,50 @@ function render() {
 /**
  * Os modos ficam numa linha só. Quando os nomes não cabem, só os mais compridos perdem o fim
  * (reticências, com o nome inteiro no title) e os curtos ficam inteiros: o teto de largura é o
- * maior C em que a soma de min(largura do nome, C) cabe na fila.
+ * maior C em que a soma de min(largura do nome, C) cabe na fila. Os botões do .kit-seg crescem
+ * para dividir a fila, então a largura do nome é a do texto mais a folga do botão, não a do botão.
+ * Depois a pílula clara vai para baixo do modo escolhido.
  */
 function fitPills() {
-  const row = document.querySelector("#modes .pills");
+  const row = document.querySelector("#modes .kit-seg");
   if (!row) return;
-  const pills = [...row.children];
-  for (const pill of pills) pill.style.maxWidth = "";
-  const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-  let room = row.clientWidth - gap * (pills.length - 1);
-  const widths = pills.map((pill) => pill.getBoundingClientRect().width).sort((a, b) => a - b);
+  const btns = [...row.querySelectorAll(".kit-seg-btn")];
+  for (const btn of btns) btn.style.maxWidth = "";
+  const rs = getComputedStyle(row);
+  const gap = parseFloat(rs.columnGap) || 0;
+  let room = row.clientWidth - parseFloat(rs.paddingLeft) - parseFloat(rs.paddingRight) - gap * (btns.length - 1);
+  // A largura do texto pelo Range: a do <span> seria a do botão já crescido (ou já cortado)
+  const text = document.createRange();
+  const widths = btns.map((btn) => {
+    const bs = getComputedStyle(btn);
+    text.selectNodeContents(btn.firstElementChild);
+    return text.getBoundingClientRect().width + parseFloat(bs.paddingLeft) + parseFloat(bs.paddingRight)
+      + parseFloat(bs.borderLeftWidth) + parseFloat(bs.borderRightWidth);
+  }).sort((a, b) => a - b);
   for (let i = 0; i < widths.length; i++) {
     const left = widths.length - i;
     if (widths[i] * left > room) {
       const cap = Math.floor(room / left);
-      for (const pill of pills) pill.style.maxWidth = `${cap}px`;
-      return;
+      for (const btn of btns) btn.style.maxWidth = `${cap}px`;
+      break;
     }
     room -= widths[i];
   }
+  placePill();
+}
+
+/** A pílula do .kit-seg embaixo do botão escolhido (como o Segmented.tsx do Quackify); sem escolha, some */
+function placePill() {
+  const pill = document.querySelector("#modes .kit-seg-pill");
+  if (!pill) return;
+  const on = document.querySelector("#modes .kit-seg-btn.on");
+  pill.classList.toggle("hidden", !on);
+  if (!on) return;
+  // Em frações de pixel: o offsetLeft arredonda, e a pílula sairia meio pixel fora do botão
+  const box = on.getBoundingClientRect();
+  const row = pill.parentElement.getBoundingClientRect();
+  pill.style.transform = `translateX(${box.left - row.left}px)`;
+  pill.style.width = `${box.width}px`;
 }
 
 /**
@@ -156,6 +194,8 @@ function fit() {
   invoke("tray_fit", { height: Math.ceil(panel.getBoundingClientRect().height) });
 }
 new ResizeObserver(fit).observe(panel);
+// A letra chega depois do primeiro desenho e muda a largura dos nomes: a fila se ajusta de novo
+document.fonts.ready.then(fitPills);
 
 document.getElementById("ativo").addEventListener("click", () => setActive(view.config?.ativo === false));
 document.getElementById("updauto").addEventListener("click", () => setAutoUpdate(view.config?.atualizarSozinho === false));

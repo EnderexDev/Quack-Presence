@@ -5,7 +5,7 @@
 // switch, no card, 4 and 5 modes, config.json invalid) plus the updater states, which only this
 // process knows (instalado, atualizacao, atualizando): those are a view the page emits to itself,
 // not the real updater. Each state is checked for layout (window height, overflow, pills) and
-// captured as <out>/tray-<state>.jpg.
+// captured as <out>/tray-<state>.jpg (tray-sim-checking.jpg is a look only: Verificar is refused).
 import fs from "node:fs";
 import path from "node:path";
 
@@ -52,12 +52,36 @@ const LAYOUT = `(() => {
       problems.push(what + " outside its box (" + [c.left, c.right, b.left, b.right].map(Math.round).join(",") + ")");
   };
   const tray = document.getElementById("tray");
-  for (const p of tray.querySelectorAll(".panel, .dock, .brand")) inside(p, tray, p.className);
-  for (const e of document.querySelectorAll(".dock > *")) inside(e, e.parentElement, "dock " + (e.id || e.className));
-  for (const e of document.querySelectorAll(".ver-row > *, .panel-head > *, .status > *")) inside(e, e.parentElement, "row " + (e.id || e.className));
-  for (const e of document.querySelectorAll("#modes .kit-pill")) inside(e, e.parentElement, "pill " + e.title);
-  const pills = [...document.querySelectorAll("#modes .kit-pill")];
+  // The selectors below must match something: a stale one would make every check over it pass empty
+  const panels = [...tray.querySelectorAll(":scope > .kit-panel")];
+  if (panels.length !== 3) problems.push(panels.length + " .kit-panel in the tray, not 3");
+  const dockBtns = document.querySelectorAll(".tray > footer.actions > button");
+  if (dockBtns.length !== 5) problems.push(dockBtns.length + " buttons in the footer, not 5");
+  if (!document.querySelector("#upd .kit-stat > .kit-stat-label") || !document.querySelector("#upd .kit-stat > .kit-stat-value#updver")) problems.push("the version is not a .kit-stat");
+  for (const p of [...panels, tray.querySelector(".brand")]) inside(p, tray, p.className);
+  for (const e of dockBtns) inside(e, e.parentElement, "dock " + (e.id || e.className));
+  for (const e of document.querySelectorAll(".ver-row > *, .status > *, #upd .kit-stat > *, #upd > .kit-corner-btn, #upd > .upd-now")) inside(e, e.parentElement, "row " + (e.id || e.className));
+  for (const e of document.querySelectorAll("#modes .kit-seg-btn")) inside(e, e.parentElement, "pill " + e.title);
+  // The corner button (Verificar or Atualizar) never lands on the number, the text beside it or the switch
+  const hit = (a, b) => { const x = r(a), y = r(b); return x.left < y.right - 0.5 && y.left < x.right - 0.5 && x.top < y.bottom - 0.5 && y.top < x.bottom - 0.5; };
+  for (const c of document.querySelectorAll("#updcheck, #updnow")) {
+    if (!shown(c)) continue;
+    for (const o of document.querySelectorAll("#updver, #updside, #updauto, #updmsg")) if (shown(o) && r(o).width && hit(c, o)) problems.push(c.id + " overlaps " + o.id);
+  }
+  // The number and the text beside it never touch
+  const ver = document.getElementById("updver"), side = document.getElementById("updside");
+  if (shown(side) && r(ver).right > r(side).left - 4) problems.push("updver touches updside (" + Math.round(r(ver).right) + " > " + Math.round(r(side).left) + ")");
+  const pills = [...document.querySelectorAll("#modes .kit-seg-btn")];
+  // The light pill sits under the chosen mode, at its size
+  const pill = document.querySelector("#modes .kit-seg-pill"), on = document.querySelector("#modes .kit-seg-btn.on");
+  let pillOff = null;
+  if (on && pill) {
+    const a = r(pill), b = r(on);
+    pillOff = Math.max(Math.abs(a.left - b.left), Math.abs(a.right - b.right), Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom));
+  }
   return {
+    panels: panels.map((p) => ({ cls: p.className, radius: getComputedStyle(p).borderRadius, blur: getComputedStyle(p).backdropFilter, shadow: getComputedStyle(p).boxShadow, bg: getComputedStyle(p).backgroundColor, h: Math.round(r(p).height * 10) / 10 })),
+    pillOff,
     panelH: r(tray).height,
     docW: document.documentElement.scrollWidth,
     viewW: innerWidth,
@@ -124,21 +148,36 @@ async function statesPart(b, app, tray) {
   // ---- ok, the dev copy (the bench runs a copy that is not installed) ----
   let l = await capture("ok", { noCut: true });
   b.expect("ok: three modes, the active one lit", l.pills.length === 3 && l.pills.filter((p) => p.on).length === 1, JSON.stringify(l.pills));
+  b.log("panels", JSON.stringify(l.panels));
+  b.expect("ok: the three panels are the kit's .kit-panel: radius 20, --panel, the kit shadow, no backdrop-filter",
+    l.panels.length === 3 && l.panels.every((p) => p.radius === "20px" && p.bg === "rgb(19, 19, 24)" && p.shadow === "rgba(0, 0, 0, 0.28) 0px 10px 30px 0px" && p.blur === "none"), JSON.stringify(l.panels));
   b.expect("ok: the card is drawn", await visible(tray, "#card .presence"));
   b.expect("ok: the version is the big number", /^\d+\.\d+\.\d+/.test((await tray.text("#updver")) ?? ""), await tray.text("#updver"));
   b.expect("ok: dev copy says so, no updater controls",
     (await tray.text("#updtxt")) === "Cópia de desenvolvimento" && (await visible(tray, "#updhint")) &&
       !(await visible(tray, "#updauto")) && !(await visible(tray, "#updcheck")) && !(await visible(tray, "#updnow")));
-  const pillStyle = await tray.style("#modes .kit-pill.on", ["background-color", "color"]);
-  b.expect("ok: the chosen pill is light, not yellow", pillStyle?.["background-color"] === "rgb(246, 244, 238)", JSON.stringify(pillStyle));
+  const pillStyle = await tray.style("#modes .kit-seg-pill", ["background-color"]);
+  const onStyle = await tray.style("#modes .kit-seg-btn.on", ["color"]);
+  const offStyle = await tray.style("#modes .kit-seg-btn:not(.on)", ["color", "background-color"]);
+  const segStyle = await tray.style("#modes .kit-seg", ["background-color"]);
+  b.expect("ok: the chosen pill is light with a dark name, not yellow", pillStyle?.["background-color"] === "rgb(246, 244, 238)" && onStyle?.color === "rgb(10, 10, 12)", JSON.stringify({ pillStyle, onStyle }));
+  b.expect("ok: the other modes keep the muted name on --surface-2", offStyle?.color === "rgb(154, 151, 143)" && offStyle?.["background-color"] === "rgba(0, 0, 0, 0)" && segStyle?.["background-color"] === "rgba(255, 255, 255, 0.08)", JSON.stringify({ offStyle, segStyle }));
+  b.expect("ok: the light pill sits under the chosen mode", l.pillOff !== null && l.pillOff <= 0.5, l.pillOff);
+  const label = await tray.style("#upd .kit-stat-label", ["color", "font-size"]);
+  const value = await tray.style("#updver", ["color", "font-size", "font-weight"]);
+  b.expect("ok: Versão is the kit's stat label, the version its value", (await tray.text("#upd .kit-stat-label")) === "Versão" && label?.color === "rgb(154, 151, 143)" && value?.color === "rgb(246, 244, 238)" && value?.["font-size"] === "44px" && value?.["font-weight"] === "300", JSON.stringify({ label, value }));
   const shell = await tray.style("#tray", ["box-shadow", "overflow", "background-color"]);
   b.expect("ok: no shadow outside the panel, inner shadows clipped", shell.overflow === "hidden" && shell["box-shadow"] === "none", JSON.stringify(shell));
 
   // ---- a mode picked by its pill (discreto, then normal back): the config line reaches config.json ----
-  await tray.click("#modes .kit-pill:nth-child(1)");
+  await tray.click('#modes .kit-seg-btn[title="discreto"]');
   const picked = await b.waitUntil("mode discreto saved", async () => JSON.parse(fs.readFileSync(cfgPath, "utf8")).modoAtivo === "discreto", 5000).then(() => true, () => false);
   b.expect("a pill click saves the mode in config.json", picked);
-  await tray.click("#modes .kit-pill:nth-child(2)");
+  b.expect("the light pill follows the click to discreto", await b.waitUntil("pill on discreto", async () => {
+    const x = await tray.ev(LAYOUT);
+    return x.pills[0]?.on && x.pillOff !== null && x.pillOff <= 0.5;
+  }, 3000).then(() => true, () => false));
+  await tray.click('#modes .kit-seg-btn[title="normal"]');
   await b.waitUntil("mode normal back", async () => JSON.parse(fs.readFileSync(cfgPath, "utf8")).modoAtivo === "normal", 5000).catch(() => {});
 
   // ---- error: Discord off, the error in the card's place ----
@@ -168,18 +207,20 @@ async function statesPart(b, app, tray) {
   const base = Object.values(cfg.modos)[0];
   const withModes = (names, active) => ({ ...cfg, modoAtivo: active, modos: Object.fromEntries(names.map((n) => [n, base])) });
   fs.writeFileSync(cfgPath, JSON.stringify(withModes(["discreto", "normal", "completo", "streaming"], "completo"), null, 2));
-  await b.waitUntil("4 modes", async () => (await tray.ev(`document.querySelectorAll("#modes .kit-pill").length`)) === 4, 8000).catch(() => {});
+  await b.waitUntil("4 modes", async () => (await tray.ev(`document.querySelectorAll("#modes .kit-seg-btn").length`)) === 4, 8000).catch(() => {});
   l = await capture("4-modes");
   b.expect("4 modes: one row, middle one lit", l.pills.length === 4 && l.pills[2].on, JSON.stringify(l.pills));
   b.expect("4 modes: every name whole", l.pills.every((p) => !p.cut), JSON.stringify(l.pills));
+  b.expect("4 modes: the light pill under completo", l.pillOff !== null && l.pillOff <= 0.5, l.pillOff);
   fs.writeFileSync(cfgPath, JSON.stringify(withModes(["discreto", "normal", "completo", "apresentação longa", "foco"], "completo"), null, 2));
-  await b.waitUntil("5 modes", async () => (await tray.ev(`document.querySelectorAll("#modes .kit-pill").length`)) === 5, 8000).catch(() => {});
+  await b.waitUntil("5 modes", async () => (await tray.ev(`document.querySelectorAll("#modes .kit-seg-btn").length`)) === 5, 8000).catch(() => {});
   l = await capture("5-modes");
   b.expect("5 modes: one row, middle one lit", l.pills.length === 5 && l.pills[2].on, JSON.stringify(l.pills));
-  const rows = await tray.ev(`new Set([...document.querySelectorAll("#modes .kit-pill")].map((p) => Math.round(p.getBoundingClientRect().top))).size`);
+  const rows = await tray.ev(`new Set([...document.querySelectorAll("#modes .kit-seg-btn")].map((p) => Math.round(p.getBoundingClientRect().top))).size`);
   b.expect("5 modes: the pills never wrap", rows === 1, `${rows} rows`);
   const whole = (n) => l.pills.find((p) => p.name === n)?.cut === false;
   b.expect("5 modes: the short names stay whole, only the longest lose their end", whole("normal") && whole("foco") && !whole("apresentação longa"), JSON.stringify(l.pills));
+  b.expect("5 modes: the light pill under completo", l.pillOff !== null && l.pillOff <= 0.5, l.pillOff);
 
   // ---- the same 5 modes drawn while the panel is closed (the real start: fitPills runs hidden,
   // then again on tray-shown), with another one active ----
@@ -187,12 +228,13 @@ async function statesPart(b, app, tray) {
   if (open?.info().visible) await app.togglePanel();
   b.expect("panel closed for the hidden draw", await b.waitUntil("panel closed", async () => !(await app.windowOf(tray)).info().visible, 5000).then(() => true, () => false));
   fs.writeFileSync(cfgPath, JSON.stringify(withModes(["discreto", "normal", "completo", "apresentação longa", "foco"], "foco"), null, 2));
-  await b.waitUntil("5 modes redrawn hidden", () => tray.ev(`document.querySelector("#modes .kit-pill.on")?.title === "foco"`), 8000).catch(() => {});
+  await b.waitUntil("5 modes redrawn hidden", () => tray.ev(`document.querySelector("#modes .kit-seg-btn.on")?.title === "foco"`), 8000).catch(() => {});
   l = await capture("5-modes-opened");
   const whole2 = (n) => l.pills.find((p) => p.name === n)?.cut === false;
-  const rows2 = await tray.ev(`new Set([...document.querySelectorAll("#modes .kit-pill")].map((p) => Math.round(p.getBoundingClientRect().top))).size`);
+  const rows2 = await tray.ev(`new Set([...document.querySelectorAll("#modes .kit-seg-btn")].map((p) => Math.round(p.getBoundingClientRect().top))).size`);
   b.expect("5 modes drawn hidden: one row, foco lit, short names whole, the longest cut",
     rows2 === 1 && l.pills[4]?.on && whole2("normal") && whole2("foco") && !whole2("apresentação longa"), JSON.stringify(l.pills));
+  b.expect("5 modes drawn hidden: the light pill under foco after the opening", l.pillOff !== null && l.pillOff <= 0.5, l.pillOff);
 
   // ---- config.json invalid: the switch and the modes go, the panel stays whole ----
   // No click while the file is broken: the bench's config line handler parses it unguarded
@@ -214,6 +256,15 @@ async function statesPart(b, app, tray) {
     b.expect("installed: Atualizar sozinho with its switch, Verificar in the corner",
       (await tray.text("#updtxt")) === "Atualizar sozinho" && (await visible(tray, "#updcheck")) && !(await visible(tray, "#updhint")) && !(await visible(tray, "#updmsg")));
     await capture("installed");
+    const corner = await tray.style("#updcheck", ["background-color", "color", "width", "height", "border-radius"]);
+    b.expect("installed: Verificar is the kit's corner button (28 px, radius 9) on today's --surface-2",
+      (await tray.ev(`document.getElementById("updcheck").classList.contains("kit-corner-btn")`)) && corner?.["background-color"] === "rgba(255, 255, 255, 0.08)" && corner?.color === "rgb(154, 151, 143)" && corner?.width === "28px" && corner?.["border-radius"] === "9px", JSON.stringify(corner));
+
+    // Checking (Verificar pressed): the bench refuses Verificar, so this is the look only, set on the
+    // real elements as renderUpdate() sets them while checking; it claims no behaviour
+    await tray.ev(`(() => { const m = document.getElementById("updmsg"); m.textContent = "Procurando versão nova..."; m.classList.remove("hidden", "new"); document.getElementById("updcheck").disabled = true; return true; })()`);
+    await capture("sim-checking");
+    await tray.ev(`(() => { const m = document.getElementById("updmsg"); m.textContent = ""; m.classList.add("hidden"); document.getElementById("updcheck").disabled = false; return true; })()`);
 
     await inject({ instalado: true, atualizacao: "9.9.9" });
     b.expect("new version, auto on: the message, no button", await waitText("new version", "#updmsg", "Versão 9.9.9 disponível"));
