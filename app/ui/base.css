@@ -162,9 +162,11 @@ body.paused *, body.paused *::before, body.paused *::after { animation-play-stat
 .presence b { font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .presence .ln { font-size: 12.5px; color: #c9c6be; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Só na prévia das configurações: o tempo do card e os {campos} do texto do modo, marcados como
-   peças (neutros: o amarelo é da logo e do Salvar); um campo desligado em "mostrar" sai riscado */
+   peças (neutros: o amarelo é da logo e do Salvar); um campo desligado em "mostrar" sai riscado.
+   A margem de 2 em cima e embaixo separa as fileiras de peças quando a linha quebra (4 entre uma
+   borda e a outra), e a de 3 do lado afasta a peça do "·" */
 .presence .ln.time { color: var(--green); font-size: 12px; font-variant-numeric: tabular-nums; }
-.presence .tpl { display: inline-block; padding: 0 6px; margin: 0 1px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); font-size: 11.5px; font-weight: 600; line-height: 17px; }
+.presence .tpl { display: inline-block; padding: 0 6px; margin: 2px 3px; border-radius: 5px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); font-size: 11.5px; font-weight: 600; line-height: 17px; }
 .presence .tpl.off { background: none; border-style: dashed; border-color: var(--surface-3); color: var(--faint); text-decoration: line-through; }
 
 /* ---------- Aviso curto (toast do Quackify, states.css) ---------- */

@@ -244,6 +244,23 @@ export async function settingsPart(b, app, facts) {
   await settings.click(`button[role=switch][aria-label="Nº de tarefas"]`);
   const agentesAfter = await settings.ev(`(() => { const x = [...document.querySelectorAll("#preview .tpl")].find((x) => x.textContent === "agentes"); const p = document.querySelector(".card-panel").getBoundingClientRect(); const r = x?.getBoundingClientRect(); return x && { cls: x.className, inside: r.right <= p.right - 13 && r.width > 0 }; })()`);
   b.expect("Nº de tarefas on: the last chip of the completo line lights up, inside the panel", agentesBefore === "tpl off" && agentesAfter?.cls === "tpl" && agentesAfter.inside, { agentesBefore, agentesAfter });
+  // completo's five chips wrap onto three rows (05/12/26: the rows touched, 0 px apart inside a line
+  // and 1 between the two lines): at least 4 px from one row's border to the next, both inside the
+  // wrapped line and across the two lines
+  const chipRows = await settings.ev(`(() => {
+    const lns = [...document.querySelectorAll("#preview .ln")];
+    const chips = [...document.querySelectorAll("#preview .tpl")].map((c) => ({ t: c.textContent, ln: lns.indexOf(c.closest(".ln")), r: c.getBoundingClientRect() }));
+    const rows = [];
+    for (const c of chips) {
+      const row = rows.find((x) => Math.abs(x.top - c.r.top) < 4);
+      if (row) { row.chips.push(c.t); row.bottom = Math.max(row.bottom, c.r.bottom); } else rows.push({ top: c.r.top, bottom: c.r.bottom, ln: c.ln, chips: [c.t] });
+    }
+    rows.sort((a, z) => a.top - z.top);
+    const gaps = rows.slice(1).map((z, i) => ({ from: rows[i].chips.join(","), to: z.chips.join(","), sameLine: rows[i].ln === z.ln, gap: +(z.top - rows[i].bottom).toFixed(2) }));
+    return { rows: rows.length, gaps };
+  })()`);
+  b.expect("completo: three rows of chips, at least 4 px apart, inside the wrapped line and between the lines",
+    chipRows.rows >= 3 && chipRows.gaps.some((g) => g.sameLine) && chipRows.gaps.some((g) => !g.sameLine) && chipRows.gaps.every((g) => g.gap >= 3.5), chipRows);
   facts.settingsLayout.cardChanged = await layout(settings);
   b.expect("Card in completo: no preview line cut and the preview panel does not overflow", facts.settingsLayout.cardChanged.cut.length === 0 && !facts.settingsLayout.cardChanged.card.overflows, facts.settingsLayout.cardChanged);
   await capture(b, settings, "2-settings-2-card-changed");
