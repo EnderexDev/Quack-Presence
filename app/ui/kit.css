@@ -1,11 +1,51 @@
 /* Kit: the shared pieces of the new layout (floating panels, square soft buttons, pills, the
    window's own title bar). Written to be copied as is into the other Quack apps: it reads only
    the colour names every app has (--text, --muted, --line, --surface-2, --surface-3, --bg) and
-   sets its own shape and size names under --kit-*. It needs no reset of the app's: its buttons
-   carry their own box-sizing, padding, font and cursor.
+   sets its own shape and size names under --kit-*. It needs no reset of the app's: every piece
+   carries its own box-sizing, padding, font and cursor.
 
    The app sets, where it sets its own colours for a light theme: --kit-shadow-color (the panels'
-   shadow; the default is for a dark theme). */
+   shadow; the default is for a dark theme). Optional, read with a fallback where they are used
+   (so an app's value wins whatever the order of the stylesheets): --kit-panel-bg (a panel's and a
+   card's background, default --surface-2), --kit-blur (their backdrop-filter, default none) and
+   --kit-card-blur (a card's own, default --kit-blur: an app with many cards over a moving
+   background can drop it there and keep it on the few panels).
+
+   THE PIECES (layout spec "Layout novo", 04/12/26):
+
+   Window
+     .window-controls / WindowControls   minimise, maximise or restore, close (WindowControls.tsx)
+     .window-strip / WindowStrip         the bar of a screen with no top bar
+     .kit-icon-btn                       a 30px square soft button (an icon in the middle)
+     .kit-pill (+ .on)                   a 30px high choice in a row of filters; .on is white
+   Layout
+     .kit-panel                          a floating panel: background, hairline, radius 20, shadow
+     .kit-card                           a floating card for one block of a page (a highlight, a
+                                         shelf, a list): .kit-panel's look, radius 18, padding 16,
+                                         position: relative (for a .kit-corner-btn)
+     .kit-rail                           the column of icons: a .kit-panel laid out as a column
+       .kit-rail-item (+ .on)            one 42px icon in it; give it aria-label and title (its
+                                         tooltip). .on (the page open) is a white square, never
+                                         the accent
+       .kit-rail-sep                     a short line between groups
+       .kit-rail-fill                    pushes what follows to the bottom (Settings)
+     .kit-title                          a page's big title (34/600); wrap its dim part in
+                                         <span class="kit-dim">: "Boa noite, <span>Bruno</span>"
+     .kit-stat                           a big thin number: <div class="kit-stat">
+                                           <span class="kit-stat-label">Ouvido hoje</span>
+                                           <span class="kit-stat-value">3h 42<small>min</small></span>
+                                         </div> (44/300, the unit 15px muted)
+     .kit-corner-btn                     the 28px button in a card's top right corner (inside a
+                                         .kit-card or any position: relative box); only where it
+                                         has a real action
+     .kit-seg / .kit-seg-btn (+ .on)     a pill segmented control (Queue | History): a light
+       .kit-seg-pill                     glass pill marks the one picked; .kit-seg-pill is the
+                                         sliding pill when the app animates it (Segmented.tsx)
+
+   In Quackify: a page wraps each of its blocks in .kit-card. Two shared pieces already carry the
+   card look and must not be wrapped again: a Card (each card of a shelf or a grid is its own
+   floating card) and a TrackList (the list is one card). A Shelf is a title and a row of Cards,
+   with no card around it. */
 
 :root {
   /* Shape */
@@ -13,6 +53,8 @@
   --kit-r-card: 18px;
   --kit-r-btn: 10px;
   --kit-r-pill: 999px;
+  --kit-gap: 10px;
+  --kit-rail-w: 64px;
   --kit-shadow-color: rgba(0, 0, 0, 0.28);
 
   /* The title bar: its height, and the size of each window button. */
@@ -21,11 +63,214 @@
   --kit-close: #e5484d;
 }
 
-/* A floating panel's corners and shadow. The colour is read here, on the panel, so a light theme
-   set on any ancestor (a class, an attribute, a media query) reaches it. */
-.kit-panel {
+/* A floating panel. The colour is read here, on the panel, so a light theme set on any ancestor
+   (a class, an attribute, a media query) reaches it. */
+.kit-panel,
+.kit-card {
+  box-sizing: border-box;
+  background: var(--kit-panel-bg, var(--surface-2));
+  border: 1px solid var(--line);
+  -webkit-backdrop-filter: var(--kit-blur, none);
+  backdrop-filter: var(--kit-blur, none);
   border-radius: var(--kit-r-panel);
   box-shadow: 0 10px 30px var(--kit-shadow-color);
+}
+
+.kit-card {
+  position: relative;
+  -webkit-backdrop-filter: var(--kit-card-blur, var(--kit-blur, none));
+  backdrop-filter: var(--kit-card-blur, var(--kit-blur, none));
+  padding: 16px;
+  border-radius: var(--kit-r-card);
+  color: var(--text);
+}
+
+/* ---- The rail: one column of icons ---- */
+
+.kit-rail {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: var(--kit-rail-w);
+  min-height: 0;
+  padding: 10px 0;
+}
+
+.kit-rail-item {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  transition:
+    color var(--t-fast, 150ms),
+    background var(--t-fast, 150ms);
+}
+
+.kit-rail-item:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+/* The page open: a white square, like the active pill. */
+.kit-rail-item.on {
+  background: var(--text);
+  color: var(--bg, #000);
+}
+
+.kit-rail-sep {
+  flex: none;
+  width: 26px;
+  height: 1px;
+  margin: 4px 0;
+  background: var(--line);
+}
+
+.kit-rail-fill {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---- Page title, big number, corner button ---- */
+
+.kit-title {
+  box-sizing: border-box;
+  margin: 0;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.kit-dim {
+  color: color-mix(in srgb, var(--text) 32%, transparent);
+}
+
+.kit-stat {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.kit-stat-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.kit-stat-value {
+  font-size: 44px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.kit-stat-value small {
+  margin-left: 4px;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.kit-corner-btn {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  transition:
+    color var(--t-fast, 150ms),
+    background var(--t-fast, 150ms);
+}
+
+.kit-corner-btn:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+/* ---- Segmented control: pills in a pill ---- */
+
+.kit-seg {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  padding: 3px;
+  border-radius: var(--kit-r-pill);
+  background: var(--surface-2);
+}
+
+.kit-seg-btn {
+  box-sizing: border-box;
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  position: relative;
+  flex: 1;
+  padding: 5px 12px;
+  border: none;
+  border-radius: var(--kit-r-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color var(--t-fast, 150ms);
+}
+
+.kit-seg-btn:hover,
+.kit-seg-btn.on {
+  color: var(--text);
+}
+
+/* Without the sliding pill, the one picked carries it. */
+.kit-seg:not(:has(.kit-seg-pill)) .kit-seg-btn.on,
+.kit-seg-pill {
+  background: var(--surface-3);
+}
+
+.kit-seg-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: var(--kit-r-pill);
+}
+
+.kit-rail-item:focus-visible,
+.kit-corner-btn:focus-visible,
+.kit-seg-btn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 
 /* A square soft button: a light surface, a hairline and the icon in the middle. */

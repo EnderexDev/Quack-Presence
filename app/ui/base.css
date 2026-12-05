@@ -190,6 +190,15 @@ body.paused *, body.paused *::before, body.paused *::after { animation-play-stat
    ========================================================================================== */
 
 /* ---------- O kit, do jeito deste app ---------- */
+/* O que o kit lê com valor de reserva: o fundo de um .kit-panel e de um .kit-card é o --panel
+   opaco (a janela não tem desfoque por trás), e nenhum desfoque, porque o WebView2 roda sem GPU.
+   As outras cores que o kit lê (--bg, --text, --muted, --line, --surface-2, --surface-3) e o
+   --t-fast vêm do :root lá de cima; o --kit-edge fica no 5px do kit (este app não usa .window-edge) */
+:root {
+  --kit-panel-bg: var(--panel);
+  --kit-blur: none;
+  --kit-card-blur: none;
+}
 /* O anel de foco e o reset dos botões do kit (box-sizing, padding, letra, cursor) vêm do kit.css */
 .kit-icon-btn { flex: none; }
 .kit-icon-btn svg { width: 14px; height: 14px; flex: none; }
