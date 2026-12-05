@@ -7,6 +7,8 @@ line under [Unreleased], and `npm run release` turns that section into the versi
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-05
+
 ### Changed
 - The rail, big titles, big numbers, corner buttons and panels of the three windows now use the layout kit shared with Quackify. The settings rail is wider, the panels are rounder, and the big numbers (the version in the tray, the three in Comportamento) are larger, with their labels no longer in capitals. The colours stay the same.
 - The settings window is 32 px taller, so Comportamento fits with the larger numbers.
@@ -78,7 +80,8 @@ line under [Unreleased], and `npm run release` turns that section into the versi
 ### Added
 - Its own installer and automatic updates from GitHub, with an Update button in the tray panel.
 
-[Unreleased]: https://github.com/EnderexDev/Quack-Presence/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/EnderexDev/Quack-Presence/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/EnderexDev/Quack-Presence/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/EnderexDev/Quack-Presence/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/EnderexDev/Quack-Presence/compare/v1.1.6...v1.2.0
 [1.1.6]: https://github.com/EnderexDev/Quack-Presence/compare/v1.1.5...v1.1.6

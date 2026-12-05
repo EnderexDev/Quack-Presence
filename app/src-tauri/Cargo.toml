@@ -1,6 +1,6 @@
 [package]
 name = "quack-presence-tray"
-version = "1.3.0"
+version = "1.3.1"
 description = "Quack Presence: o ícone na bandeja e a janela de configurações"
 edition = "2021"
 
