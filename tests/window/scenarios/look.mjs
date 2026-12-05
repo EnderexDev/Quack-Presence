@@ -22,7 +22,7 @@ const TRAY = {
   "dock": ".tray > footer",
   "dock buttons": ".tray > footer > button",
   "big number: version": "#updver",
-  "big number label: Versão": "#upd .label",
+  "big number label: Versão": "#upd .label, #upd .kit-stat-label",
   "corner button: Verificar": "#updcheck",
   "corner button: Atualizar": "#updnow",
   "pill": "#modes .kit-pill:not(.on)",

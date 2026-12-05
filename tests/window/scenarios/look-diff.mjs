@@ -3,7 +3,12 @@
 //   node tests/window/scenarios/look-diff.mjs <before>/styles.json <after>/styles.json
 import fs from "node:fs";
 
-const [a, b] = process.argv.slice(2).map((f) => JSON.parse(fs.readFileSync(f, "utf8")));
+const files = process.argv.slice(2);
+if (files.length !== 2) {
+  console.error("usage: node tests/window/scenarios/look-diff.mjs <before>/styles.json <after>/styles.json");
+  process.exit(1);
+}
+const [a, b] = files.map((f) => JSON.parse(fs.readFileSync(f, "utf8")));
 let diffs = 0;
 const walk = (x, y, at) => {
   if (typeof x !== "object" || x === null || typeof y !== "object" || y === null) {
