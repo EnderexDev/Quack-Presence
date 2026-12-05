@@ -97,11 +97,10 @@ label.field { cursor: pointer; }
 .stat:has(.sub.fix) .stat-input { border-bottom-color: color-mix(in srgb, var(--danger) 70%, transparent); }
 
 /* ---------- Pílulas (.kit-seg, sem a pílula que desliza: cada clique redesenha a tela) ---------- */
+/* O Modo do card é uma fila de .kit-pill (.pills do base.css), que quebra linha com muitos modos */
 /* Do tamanho das pílulas, à esquerda, como a fila de hoje; numa linha de painel, ao lado do nome */
 .pick > .kit-seg { align-self: flex-start; max-width: 100%; }
 .row > .kit-seg { flex: none; }
-/* Os nomes dos modos vêm em minúsculas do config.json */
-.kit-seg.caps .kit-seg-btn { text-transform: capitalize; }
 /* A escolhida clara com a letra escura, como a pílula de hoje (o kit pinta com --surface-3), e a
    não escolhida acende no hover (o kit só troca a letra) */
 .kit-seg:not(:has(.kit-seg-pill)) .kit-seg-btn.on { background: var(--text); color: var(--bg); }

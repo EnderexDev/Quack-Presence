@@ -13,8 +13,9 @@ import { stopApp } from "./tray.mjs";
 // 852: the five Tipo de atividade pills on one line at the kit's spacing (about 420 with the widest,
 // Assistindo, chosen) in the right column, with about 8 to spare; a multiple of 4, whole pixels at 125%
 const W = 852;
-// 556: Comportamento with the three numbers corrected (three hints) still fits without scrolling
-const H = 556;
+// 588: Comportamento with the three numbers corrected (three hints) still fits without scrolling at
+// the kit's measurements (.kit-stat 44/300 with its gap of 14, .kit-title 34): 556 was 31 short
+const H = 588;
 const BASE_PROJECTS = ["Quack Presence", "Anime Astral", "Quackify", "No project"];
 
 /** Opens Settings from the panel (opening the panel first when it is closed) and waits for its window */
@@ -80,7 +81,7 @@ const layout = (settings) =>
     const side = q(".side"), card = q(".card-panel"), list = q(".list");
     const cutBy = (sel) => [...document.querySelectorAll(sel)]
       .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim().slice(0, 40));
-    const cut = cutBy(".field .title, .crumb, .kit-title, .presence b, .presence .ln, .foot-note, .kit-seg-btn, .btn, .kit-stat-label, .stat .sub");
+    const cut = cutBy(".field .title, .crumb, .kit-title, .presence b, .presence .ln, .foot-note, .kit-pill, .kit-seg-btn, .btn, .kit-stat-label, .stat .sub");
     // Rows of a list scrolled out of view are inside the window: only what no scroller holds counts
     const outside = [...document.querySelectorAll("#root *")].filter((e) => !e.closest(".scroll")).filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5); }).map((e) => e.className || e.tagName).slice(0, 8);
     return {
@@ -89,7 +90,7 @@ const layout = (settings) =>
       card: card && { scroll: card.scrollHeight, client: card.clientHeight, overflows: card.scrollHeight > card.clientHeight + 1 },
       list: list && { scroll: list.scrollHeight, client: list.clientHeight, overflows: list.scrollHeight > list.clientHeight + 1 },
       dock: box(q(".foot")), strip: box(q(".strip")), rail: box(q(".kit-rail")), body: box(q(".body")),
-      pillRows: { modes: rows(".modes .kit-seg-btn"), types: rows(".types .kit-seg-btn") },
+      pillRows: { modes: rows(".modes .kit-pill"), types: rows(".types .kit-seg-btn") },
       // Room left under the last panel of the right column (negative: it scrolls)
       slack: side && side.lastElementChild ? Math.round(side.getBoundingClientRect().bottom - side.lastElementChild.getBoundingClientRect().bottom) : null,
       cut, outside,
@@ -138,7 +139,7 @@ export async function settingsPart(b, app, facts) {
     gapBetweenPanels: await wouldDrag(settings, "#root"),
     minimise: await wouldDrag(settings, ".strip .window-controls button"),
     close: await wouldDrag(settings, ".strip .close"),
-    modePill: await wouldDrag(settings, ".modes .kit-seg-btn"),
+    modePill: await wouldDrag(settings, ".modes .kit-pill"),
     railTab: await wouldDrag(settings, ".tabs button"),
     panel: await wouldDrag(settings, ".card-panel"),
   };
@@ -189,14 +190,17 @@ export async function settingsPart(b, app, facts) {
   b.expect("every loose panel is a .kit-panel: radius 20, --panel, no backdrop-filter", kitSizes.panels.length >= 5 && kitSizes.panels.every((p) => p.kit && p.radius === "20px" && p.bg === "rgb(19, 19, 24)" && p.blur === "none"), kitSizes.panels);
   b.expect("corner button: the kit's 28 in the panel's corner, today's --surface-2 and muted icon", kitSizes.corner?.w === 28 && kitSizes.corner.position === "absolute" && kitSizes.corner.bg === "rgba(255, 255, 255, 0.08)" && kitSizes.corner.color === "rgb(154, 151, 143)", kitSizes.corner);
   b.expect("title: the kit's 34/600, the dim part in --faint as today", kitSizes.title?.size === "34px" && kitSizes.title.weight === "600" && kitSizes.title.dim === "rgb(107, 104, 97)", kitSizes.title);
-  // Both pill rows at the kit's own spacing (.kit-seg: padding 3 around, each button 5 by 12, 12.5 and
-  // 600): the type row was once tightened to fit, and looked smaller than Modo do card beside it
+  // Both pill rows at the kit's own spacing, never tightened to fit (the type row once was, and looked
+  // smaller than Modo do card beside it). Modo do card is a row of .kit-pill (14 a side, 6 apart, 30
+  // high), which wraps when the config has many modes; Tipo de atividade a .kit-seg (3 around, each
+  // button 5 by 12, 12.5/600)
   const spacing = await settings.ev(`(() => {
-    const of = (row) => { const p = getComputedStyle(document.querySelector(row + " .kit-seg-btn")), r = getComputedStyle(document.querySelector(row)); return { padL: p.paddingLeft, padR: p.paddingRight, padT: p.paddingTop, segPad: r.padding, gap: r.columnGap, font: p.fontSize, weight: p.fontWeight, height: p.height }; };
-    return { modes: of(".modes"), types: of(".types") };
+    const of = (row, item) => { const p = getComputedStyle(document.querySelector(row + " " + item)), r = getComputedStyle(document.querySelector(row)); return { padL: p.paddingLeft, padR: p.paddingRight, padT: p.paddingTop, rowPad: r.padding, gap: r.columnGap, wrap: r.flexWrap, font: p.fontSize, height: p.height }; };
+    return { modes: of(".modes", ".kit-pill"), types: of(".types", ".kit-seg-btn") };
   })()`);
   facts.settingsLayout.pillSpacing = spacing;
-  b.expect("Modo do card and Tipo de atividade: the same .kit-seg spacing, the kit's (3 around, 5 by 12, 12.5/600)", JSON.stringify(spacing.modes) === JSON.stringify(spacing.types) && spacing.types.padL === "12px" && spacing.types.padR === "12px" && spacing.types.padT === "5px" && spacing.types.segPad === "3px" && spacing.types.font === "12.5px" && spacing.types.weight === "600", spacing);
+  b.expect("Modo do card: .kit-pill at the kit's 14 a side, 6 apart, 30 high, wrapping", spacing.modes.padL === "14px" && spacing.modes.padR === "14px" && spacing.modes.gap === "6px" && spacing.modes.height === "30px" && spacing.modes.wrap === "wrap", spacing.modes);
+  b.expect("Tipo de atividade: .kit-seg at the kit's 3 around, 5 by 12, 12.5", spacing.types.padL === "12px" && spacing.types.padR === "12px" && spacing.types.padT === "5px" && spacing.types.rowPad === "3px" && spacing.types.font === "12.5px", spacing.types);
   // The five activity types on one line with no name cut, whichever is chosen (the chosen one is
   // bold, so wider): once Competindo wrapped alone onto a second line
   const typeRow = {};
@@ -218,16 +222,16 @@ export async function settingsPart(b, app, facts) {
   await capture(b, settings, "2-settings-1b-card-assistindo");
 
   // A pill, another pill and a toggle; the preview follows each one
-  const modes = await settings.ev(`[...document.querySelectorAll(".modes .kit-seg-btn")].map((p) => [p.dataset.value, p.classList.contains("on")])`);
+  const modes = await settings.ev(`[...document.querySelectorAll(".modes .kit-pill")].map((p) => [p.dataset.value, p.classList.contains("on")])`);
   const wasOn = modes.find((m) => m[1])?.[0];
   const middle = modes[Math.floor(modes.length / 2)][0];
   const pick = middle !== wasOn ? middle : modes[modes.length - 1][0];
   const before = await settings.text("#preview");
-  await settings.click(`.modes .kit-seg-btn[data-value="${pick}"]`);
+  await settings.click(`.modes .kit-pill[data-value="${pick}"]`);
   const after = await settings.text("#preview");
-  const onNow = await settings.ev(`[...document.querySelectorAll(".modes .kit-seg-btn.on")].map((p) => p.dataset.value)`);
+  const onNow = await settings.ev(`[...document.querySelectorAll(".modes .kit-pill.on")].map((p) => p.dataset.value)`);
   b.expect(`mode pill: ${wasOn} to ${pick}, the only one lit, and the preview changed`, JSON.stringify(onNow) === JSON.stringify([pick]) && before !== after, { modes, onNow, before, after });
-  const pillOn = await settings.style(`.modes .kit-seg-btn.on`, ["background-color", "color"]);
+  const pillOn = await settings.style(`.modes .kit-pill.on`, ["background-color", "color"]);
   b.expect("the chosen pill is light, not yellow", pillOn["background-color"] === "rgb(246, 244, 238)", pillOn);
   await settings.click(`.types .kit-seg-btn[data-value="ouvindo"]`);
   b.expect("type pill Ouvindo: the preview says Ouvindo", (await settings.text("#preview .kind")) === "Ouvindo" && (await settings.exists(`.types .kit-seg-btn.on[data-value="ouvindo"]`)));
@@ -347,7 +351,7 @@ export async function settingsPart(b, app, facts) {
 
   // ---------- second open: back to Card from the top, saved values, no maximise, Fechar ----------
   ({ settings, setWin } = await openSettings(b, app));
-  const reopened = await settings.ev(`({ tab: document.querySelector(".tabs button.on")?.dataset.tab, scroll: document.querySelector(".scroll")?.scrollTop, mode: document.querySelector(".modes .kit-seg-btn.on")?.dataset.value, type: document.querySelector(".types .kit-seg-btn.on")?.dataset.value })`);
+  const reopened = await settings.ev(`({ tab: document.querySelector(".tabs button.on")?.dataset.tab, scroll: document.querySelector(".scroll")?.scrollTop, mode: document.querySelector(".modes .kit-pill.on")?.dataset.value, type: document.querySelector(".types .kit-seg-btn.on")?.dataset.value })`);
   b.expect("opened again: Card tab, scrolled to the top, the saved mode and type", reopened.tab === "0" && reopened.scroll === 0 && reopened.mode === pick && reopened.type === "ouvindo", reopened);
   const maxCmd = await settings.ev(`window.__TAURI__.core.invoke("plugin:window|internal_toggle_maximize").then(() => "ok", (e) => "error: " + e)`);
   await b.sleep(400);
@@ -381,8 +385,8 @@ export async function settingsPart(b, app, facts) {
   // ---------- fourth open: a change then Cancelar sends nothing ----------
   ({ settings, setWin } = await openSettings(b, app));
   const n4 = configLines().length;
-  const other = (await settings.ev(`[...document.querySelectorAll(".modes .kit-seg-btn:not(.on)")].map((p) => p.dataset.value)`))[0];
-  await settings.click(`.modes .kit-seg-btn[data-value="${other}"]`);
+  const other = (await settings.ev(`[...document.querySelectorAll(".modes .kit-pill:not(.on)")].map((p) => p.dataset.value)`))[0];
+  await settings.click(`.modes .kit-pill[data-value="${other}"]`);
   await settings.clickText("Cancelar");
   await gone(b, app, setWin, "Cancelar");
   await b.sleep(500);

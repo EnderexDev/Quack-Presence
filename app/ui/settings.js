@@ -163,11 +163,16 @@ function preview() {
       draft.mostrar.timer && h("span", { class: "ln time" }, "00:42 decorrido")));
 }
 
-/** Uma fila de pílulas (o .kit-seg do kit, sem a pílula que desliza): a escolhida é clara, nunca amarela */
-function pills(options, value, onpick, extra = "") {
-  return h("div", { class: `kit-seg ${extra}`, role: "group" }, options.map(([v, label]) =>
+/**
+ * Uma fila de pílulas: a escolhida é clara, nunca amarela. Com poucas opções fixas é o .kit-seg do
+ * kit (sem a pílula que desliza: cada clique redesenha a tela); com filters, as .kit-pill soltas do
+ * kit, que quebram em outra linha (os modos do card vêm do config.json e podem ser muitos)
+ */
+function pills(options, value, onpick, extra = "", filters = false) {
+  const [row, item] = filters ? ["pills", "kit-pill"] : ["kit-seg", "kit-seg-btn"];
+  return h("div", { class: `${row} ${extra}`, role: "group" }, options.map(([v, label]) =>
     h("button", {
-      type: "button", class: v === value ? "kit-seg-btn on" : "kit-seg-btn", "aria-pressed": String(v === value), "data-value": v,
+      type: "button", class: v === value ? `${item} on` : item, "aria-pressed": String(v === value), "data-value": v,
       onclick: () => { onpick(v); render(); },
     }, label)));
 }
@@ -275,7 +280,7 @@ function cardPanel(modos) {
     h("span", { class: "grow" }),
     modos.length > 0 && h("div", { class: "pick" },
       h("span", { class: "label" }, "Modo do card"),
-      pills(modos.map((m) => [m, m]), draft.modoAtivo, (v) => set("modoAtivo", v), "caps modes")));
+      pills(modos.map((m) => [m, m]), draft.modoAtivo, (v) => set("modoAtivo", v), "caps modes", true)));
 }
 
 function cardTab() {
