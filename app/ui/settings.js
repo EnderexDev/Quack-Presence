@@ -163,11 +163,11 @@ function preview() {
       draft.mostrar.timer && h("span", { class: "ln time" }, "00:42 decorrido")));
 }
 
-/** Uma fila de pílulas (.kit-pill): a escolhida é clara, nunca amarela */
+/** Uma fila de pílulas (o .kit-seg do kit, sem a pílula que desliza): a escolhida é clara, nunca amarela */
 function pills(options, value, onpick, extra = "") {
-  return h("div", { class: `pills ${extra}`, role: "group" }, options.map(([v, label]) =>
+  return h("div", { class: `kit-seg ${extra}`, role: "group" }, options.map(([v, label]) =>
     h("button", {
-      type: "button", class: v === value ? "kit-pill on" : "kit-pill", "aria-pressed": String(v === value), "data-value": v,
+      type: "button", class: v === value ? "kit-seg-btn on" : "kit-seg-btn", "aria-pressed": String(v === value), "data-value": v,
       onclick: () => { onpick(v); render(); },
     }, label)));
 }
@@ -188,7 +188,7 @@ function head(label, note) {
   return h("div", { class: "panel-sec sec-head" }, h("span", { class: "label" }, label), note && h("p", { class: "note" }, note));
 }
 
-/** A largura do número grande segue os dígitos, para a unidade ficar colada nele */
+/** A largura do número grande (a letra do .kit-stat-value, 44 e fina) segue os dígitos, para a unidade ficar colada nele */
 function fitNumber(input) {
   input.style.width = `${Math.max(2, String(input.value).length) + 0.3}ch`;
 }
@@ -196,7 +196,7 @@ function fitNumber(input) {
 /** Um número preso ao intervalo; um valor fora dele é trazido para dentro e a dica diz para quanto */
 function number(key, label, min, max, hint) {
   const input = h("input", {
-    class: "big-num", type: "number", min, max, value: draft[key], "aria-label": label, "data-key": key,
+    class: "stat-input", type: "number", min, max, value: draft[key], "aria-label": label, "data-key": key,
     oninput: (event) => fitNumber(event.target),
     onchange: (event) => {
       const typed = event.target.value === "" ? NaN : Number(event.target.value);
@@ -205,7 +205,7 @@ function number(key, label, min, max, hint) {
       set(key, num(event.target.value, draft[key], min, max));
       event.target.value = draft[key];
       fitNumber(event.target);
-      const sub = event.target.closest(".metric")?.querySelector(".sub");
+      const sub = event.target.closest(".stat")?.querySelector(".sub");
       // Só fora do intervalo ou ilegível: arredondar ou esvaziar o campo volta sem aviso
       const out = !Number.isNaN(typed) && (typed < min || typed > max);
       const fixed = out || bad;
@@ -220,11 +220,15 @@ function number(key, label, min, max, hint) {
   return input;
 }
 
-/** Número grande e fino com o rótulo pequeno em cima e a dica (ou o aviso de valor corrigido) embaixo */
+/**
+ * Número grande e fino com o rótulo pequeno em cima (o .kit-stat do kit, com o campo no lugar do
+ * número e a unidade no <small>) e a dica (ou o aviso de valor corrigido) embaixo, fora do kit
+ */
 function metric(label, key, unit, min, max, hint) {
-  return h("div", { class: "metric" },
-    h("span", { class: "label" }, label),
-    h("div", { class: "metric-val" }, number(key, label, min, max, hint), h("span", { class: "unit" }, unit)),
+  return h("div", { class: "stat" },
+    h("div", { class: "kit-stat" },
+      h("span", { class: "kit-stat-label" }, label),
+      h("span", { class: "kit-stat-value" }, number(key, label, min, max, hint), h("small", {}, unit))),
     h("span", { class: hint ? "sub" : "sub hidden" }, hint ?? ""));
 }
 
@@ -244,11 +248,11 @@ function strip(where) {
 const openConfig = () => call("open_file", { which: "config" }).catch(() => {});
 
 function rail() {
-  return h("nav", { class: "panel rail" },
+  return h("nav", { class: "kit-panel kit-rail" },
     h("span", { class: "logo", "aria-hidden": "true" }),
     h("div", { class: "tabs", role: "tablist", "aria-orientation": "vertical" }, ABAS.map((name, i) =>
       h("button", {
-        type: "button", class: i === tab ? "nb on" : "nb", role: "tab", "aria-selected": String(i === tab), "aria-label": name, title: name, "data-tab": i,
+        type: "button", class: i === tab ? "kit-rail-item on" : "kit-rail-item", role: "tab", "aria-selected": String(i === tab), "aria-label": name, title: name, "data-tab": i,
         onclick: () => {
           if (tab === i) return;
           tab = i;
@@ -256,17 +260,17 @@ function rail() {
           document.querySelector(".scroll")?.scrollTo(0, 0);
         },
       }, icon(ICONE_ABA[i])))),
-    h("span", { class: "grow" }),
-    h("button", { type: "button", class: "nb", id: "rail-config", title: "Abrir o config.json", "aria-label": "Abrir o config.json", onclick: openConfig }, icon("config")),
-    h("button", { type: "button", class: "nb", id: "rail-log", title: "Abrir o log", "aria-label": "Abrir o log", onclick: () => call("open_file", { which: "log" }).catch(() => {}) }, icon("log")));
+    h("span", { class: "kit-rail-fill" }),
+    h("button", { type: "button", class: "kit-rail-item", id: "rail-config", title: "Abrir o config.json", "aria-label": "Abrir o config.json", onclick: openConfig }, icon("config")),
+    h("button", { type: "button", class: "kit-rail-item", id: "rail-log", title: "Abrir o log", "aria-label": "Abrir o log", onclick: () => call("open_file", { which: "log" }).catch(() => {}) }, icon("log")));
 }
 
 /** A prévia do card e o modo, à esquerda em todas as abas */
 function cardPanel(modos) {
-  return h("section", { class: "panel card-panel" },
+  return h("section", { class: "kit-panel card-panel" },
     h("div", { class: "panel-head" },
       h("span", { class: "label" }, "Como aparece"),
-      h("button", { type: "button", class: "kit-icon-btn", id: "card-config", title: "Abrir o config.json", "aria-label": "Abrir o config.json", onclick: openConfig }, icon("abrir"))),
+      h("button", { type: "button", class: "kit-corner-btn", id: "card-config", title: "Abrir o config.json", "aria-label": "Abrir o config.json", onclick: openConfig }, icon("abrir"))),
     preview(),
     h("span", { class: "grow" }),
     modos.length > 0 && h("div", { class: "pick" },
@@ -276,12 +280,12 @@ function cardPanel(modos) {
 
 function cardTab() {
   return [
-    h("section", { class: "panel" },
+    h("section", { class: "kit-panel" },
       h("div", { class: "panel-sec pick" },
         h("span", { class: "label" }, "Tipo de atividade"),
         pills(TIPOS.map((t) => [t, t === "auto" ? "Auto" : NOME_TIPO[t]]), draft.tipo, (v) => set("tipo", v), "types"),
         h("p", { class: "note" }, "Auto: Assistindo com um jogo aberto, senão Jogando"))),
-    h("section", { class: "panel" },
+    h("section", { class: "kit-panel" },
       head("Mostrar no card", "Desligado some em qualquer modo, até num texto que o cite."),
       h("div", { class: "panel-sec toggles" }, CAMPOS.map(([key, label]) =>
         h("label", { class: "row field" }, h("span", { class: "title grow" }, label),
@@ -291,13 +295,13 @@ function cardTab() {
 
 function behaviourTab() {
   return [
-    h("section", { class: "panel" },
+    h("section", { class: "kit-panel" },
       // Sem rótulo de grupo: os rótulos dos números já dizem do que é o painel, e a aba cabe sem rolar
       h("div", { class: "panel-sec metrics" },
         metric("Ocioso depois de", "ociosoMinutos", "min", 1, 240),
         metric("Longe do PC depois de", "ausenteMinutos", "min", 0, 240, "0 desliga")),
       field("Quando ocioso", null, pills([["esconder", "Esconder"], ["mostrar", "Mostrar"]], draft.quandoOcioso, (v) => set("quandoOcioso", v), "fit"))),
-    h("section", { class: "panel" },
+    h("section", { class: "kit-panel" },
       h("div", { class: "panel-sec metrics" }, metric("Atualizar a cada", "intervaloSegundos", "s", 3, 3600)),
       field("Seguir a conversa da última mensagem", "Desligado, vale a tarefa em foco",
         toggle(draft.seguirUltimaMensagem, (v) => set("seguirUltimaMensagem", v), "Seguir a conversa da última mensagem")),
@@ -309,9 +313,9 @@ function projectsTab() {
   const nomes = Object.keys(draft.projetos);
   return [
     // A regra vem antes da lista: com muitos projetos, embaixo ela ficaria fora da vista
-    h("section", { class: "panel panel-sec" },
+    h("section", { class: "kit-panel panel-sec" },
       h("p", { class: "note" }, `Privado mostra "${view.config.textoProjetoPrivado || "Projeto privado"}" no lugar do nome, sem o título da conversa. Escondido, o card ignora o projeto e mostra o último que não está escondido.`)),
-    h("section", { class: "panel list-panel" },
+    h("section", { class: "kit-panel list-panel" },
       nomes.length === 0
         ? h("div", { class: "empty" }, "A lista aparece quando o programa ler o T3 Code.")
         // A lista rola dentro do painel; é ela o .scroll desta aba
@@ -337,7 +341,7 @@ function render() {
     // A faixa fica, com os botões: sem ela a janela sem moldura não teria como fechar nem mover
     root.append(h("div", { class: "main", "data-tauri-drag-region": true },
       strip("config.json"),
-      h("div", { class: "panel broken" },
+      h("div", { class: "kit-panel broken" },
         h("span", { class: "badge" }, icon("aviso")),
         h("h2", {}, "config.json não abriu"),
         h("p", {}, "O arquivo tem um JSON inválido. Corrija ele e esta janela volta sozinha."),
@@ -353,12 +357,12 @@ function render() {
     rail(),
     h("div", { class: "main", "data-tauri-drag-region": true },
       strip(ABAS[tab]),
-      h("h1", { class: "big-title", "data-tauri-drag-region": "deep" }, lit, " ", h("span", { class: "dim" }, dim)),
+      h("h1", { class: "kit-title", "data-tauri-drag-region": "deep" }, lit, " ", h("span", { class: "kit-dim" }, dim)),
       h("div", { class: "body" },
         cardPanel(modos),
         h("div", { class: tab === 2 ? "side" : "side scroll" }, body)),
       // O aviso do que só se muda no arquivo fica no rodapé, com o botão do arquivo no trilho e na prévia
-      h("footer", { class: "dock" },
+      h("footer", { class: "kit-panel foot" },
         h("p", { class: "foot-note grow" }, "Textos dos modos, nomes de projetos e imagens ficam no config.json."),
         h("button", { class: "btn", onclick: close }, "Cancelar"),
         h("button", { class: "btn primary", onclick: save }, "Salvar"))));

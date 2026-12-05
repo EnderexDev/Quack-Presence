@@ -5,23 +5,21 @@
   janela, o título grande com parte apagada, a prévia do card num painel fixo à esquerda, as
   opções da aba em painéis à direita e o rodapé solto. Amarelo só na logo e no Salvar (e no
   Abrir config.json da tela de erro, que é a ação dela).
+  As peças são as do kit (05/12/26: .kit-panel, .kit-rail, .kit-title, .kit-stat, .kit-corner-btn,
+  .kit-seg), com as medidas dele. Aqui fica só o que o kit não dá: a grade da janela e as cores de
+  hoje onde o padrão do kit é outro (cada troca diz qual era a do kit).
 */
 .app { display: flex; gap: 10px; height: 100%; padding: 10px; }
 /* A coluna da direita: faixa, título, conteúdo e rodapé */
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+/* Os painéis soltos (.kit-panel) não alargam a coluna com um texto comprido */
+.kit-panel { min-width: 0; }
 
-/* ---------- Trilho de ícones ---------- */
-.rail { flex: none; width: 54px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; border-radius: var(--kit-r-panel); }
-.rail .logo { width: 30px; height: 30px; margin-bottom: 8px; }
-.rail .tabs { display: flex; flex-direction: column; gap: 6px; }
-.nb {
-  display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 12px;
-  color: var(--muted); transition: background var(--t-fast), color var(--t-fast);
-}
-.nb svg { width: 18px; height: 18px; }
-.nb:hover { color: var(--text); background: var(--surface-2); }
-/* A aba aberta: quadrado claro com o ícone escuro, nunca amarelo */
-.nb.on, .nb.on:hover { background: var(--text); color: var(--bg); }
+/* ---------- Trilho de ícones (.kit-rail num .kit-panel, como o Rail.tsx do Quackify) ---------- */
+.kit-rail { flex: none; }
+.kit-rail .logo { width: 30px; height: 30px; margin-bottom: 8px; }
+.kit-rail .tabs { display: flex; flex-direction: column; gap: 6px; }
+.kit-rail-item svg { width: 18px; height: 18px; }
 
 /* ---------- Faixa de cima: arrasta a janela (data-tauri-drag-region="deep") ---------- */
 .strip { display: flex; align-items: center; gap: 10px; height: 32px; padding-left: 6px; flex: none; }
@@ -29,28 +27,34 @@
 .crumb .slash { color: var(--faint); }
 .crumb b { color: var(--text); font-weight: 600; }
 
-/* ---------- Título grande com parte apagada ---------- */
-.big-title { margin: 0; padding: 4px 6px 2px; font-size: 27px; font-weight: 650; line-height: 1.1; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
-.big-title .dim { color: var(--faint); }
+/* ---------- Título grande com parte apagada (.kit-title) ---------- */
+/* Os 6 de lado alinham o título com o caminho da faixa; numa linha só, sem quebrar */
+.kit-title { padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+/* A parte apagada na cor de hoje (o kit mistura 32% do texto no fundo) */
+.kit-dim { color: var(--faint); }
 
 /* ---------- Corpo: a prévia à esquerda, a aba à direita ---------- */
-/* A largura da janela (852) vem da coluna da direita: as cinco pílulas do Tipo de atividade, com a
-   folga do kit, pedem uns 420 numa linha só (Assistindo escolhida, em negrito, é a mais larga) */
+/* A largura da janela (852) vem da coluna da direita: as cinco pílulas do Tipo de atividade numa
+   linha só (Assistindo escolhida é a mais larga) */
 .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px; }
 .side { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
 /* Nas abas Card e Comportamento a coluna inteira rola quando não cabe; em Projetos rola só a lista */
 .side.scroll { overflow-y: auto; }
 .scroll::-webkit-scrollbar { width: 9px; }
-.side > .panel { flex: none; }
+.side > .kit-panel { flex: none; }
 
-/* A prévia do card e o modo, em todas as abas */
-.card-panel { display: flex; flex-direction: column; gap: 14px; padding: 14px; min-height: 0; }
+/* A prévia do card e o modo, em todas as abas. O botão do canto (.kit-corner-btn) se prende ao painel */
+.card-panel { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 14px; min-height: 0; }
 .card-panel .presence { align-items: flex-start; }
 .card-panel .presence img { width: 72px; height: 72px; }
 /* O painel tem 300 de largura: uma linha comprida do modo (o completo) quebra em vez de perder o
    fim, e todo {campo} fica à vista para o interruptor dele mostrar o efeito */
 .card-panel .presence .ln { white-space: normal; overflow: visible; }
 .pick { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* O botão do canto no fundo e no hover de hoje (o do kit é transparente, e --surface-2 no hover) */
+.kit-corner-btn { background: var(--surface-2); }
+.kit-corner-btn:hover { background: var(--surface-3); }
+.kit-corner-btn svg { width: 14px; height: 14px; }
 
 /* Um rótulo com uma nota embaixo, no topo de um painel */
 .sec-head { display: flex; flex-direction: column; gap: 4px; }
@@ -58,12 +62,11 @@
 .note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
 
 /* ---------- Linhas ---------- */
-/* 46 e 8: a aba Comportamento cabe nos 556 da janela sem rolar, mesmo com os três avisos de número corrigido */
 .field { min-height: 46px; padding: 8px 14px; }
 .field .title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field .sub { margin-top: 1px; }
 label.field { cursor: pointer; }
-.panel > .field + .field, .panel > .panel-sec + .field, .panel > .field + .panel-sec { border-top: 1px solid var(--line); }
+.kit-panel > .field + .field, .kit-panel > .panel-sec + .field, .kit-panel > .field + .panel-sec { border-top: 1px solid var(--line); }
 
 /* Os seis campos do card em duas colunas, com a linha entre elas */
 .toggles { display: grid; grid-template-columns: 1fr 1fr; }
@@ -72,18 +75,38 @@ label.field { cursor: pointer; }
 .toggles > :nth-child(n + 3) { border-top: 1px solid var(--line); }
 .toggles > :nth-child(odd) { border-right: 1px solid var(--line); }
 
-/* ---------- Números grandes (o .metric e o input.big-num vêm do base.css) ---------- */
+/* ---------- Números grandes (.kit-stat): o número é um campo que herda a letra do kit ---------- */
 .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
 /* Um número sozinho (o intervalo) usa a linha inteira: o aviso de valor corrigido cabe numa linha */
 .metrics > :only-child { grid-column: 1 / -1; }
-.metric .sub { font-size: 12px; line-height: 1.35; color: var(--muted); }
-.metric .sub.fix { color: var(--danger-text); }
-.metric:has(.sub.fix) input.big-num { border-bottom-color: color-mix(in srgb, var(--danger) 70%, transparent); }
+/* O .kit-stat e, embaixo dele, a dica ou o aviso de valor corrigido */
+.stat { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.stat-input {
+  width: 4ch; min-width: 0; margin: 0; padding: 0 0 2px; background: none; border: 0;
+  border-bottom: 1px dashed var(--surface-3); border-radius: 0; user-select: text;
+  font: inherit; letter-spacing: inherit; line-height: inherit; color: inherit; font-variant-numeric: tabular-nums;
+  /* A altura de linha 1 do kit (44): um campo não desce da "normal" sozinho e ficava com 61 */
+  height: calc(1em + 3px);
+  transition: border-color var(--t-fast);
+}
+.stat-input:hover, .stat-input:focus { border-bottom-color: var(--muted); outline: none; }
+.stat-input:focus-visible { border-bottom: 1px solid var(--text); }
+.stat-input::-webkit-inner-spin-button, .stat-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.stat .sub { font-size: 12px; line-height: 1.35; color: var(--muted); }
+.stat .sub.fix { color: var(--danger-text); }
+.stat:has(.sub.fix) .stat-input { border-bottom-color: color-mix(in srgb, var(--danger) 70%, transparent); }
 
-/* ---------- Pílulas pequenas (a lista de projetos) ---------- */
-.pills.small { flex: none; gap: 4px; }
-.pills.small .kit-pill { height: 26px; padding: 0 10px; font-size: 12px; }
-.pills.fit { flex: none; }
+/* ---------- Pílulas (.kit-seg, sem a pílula que desliza: cada clique redesenha a tela) ---------- */
+/* Do tamanho das pílulas, à esquerda, como a fila de hoje; numa linha de painel, ao lado do nome */
+.pick > .kit-seg { align-self: flex-start; max-width: 100%; }
+.row > .kit-seg { flex: none; }
+/* Os nomes dos modos vêm em minúsculas do config.json */
+.kit-seg.caps .kit-seg-btn { text-transform: capitalize; }
+/* A escolhida clara com a letra escura, como a pílula de hoje (o kit pinta com --surface-3), e a
+   não escolhida acende no hover (o kit só troca a letra) */
+.kit-seg:not(:has(.kit-seg-pill)) .kit-seg-btn.on { background: var(--text); color: var(--bg); }
+.kit-seg-btn { transition: color var(--t-fast), background var(--t-fast); }
+.kit-seg-btn:not(.on):hover { background: var(--surface-3); }
 
 /* ---------- Projetos ---------- */
 /* O painel encolhe até a lista e não passa da coluna: a lista rola dentro dele */
@@ -96,8 +119,8 @@ label.field { cursor: pointer; }
 .project.gone .title { text-decoration: line-through; text-decoration-color: var(--faint); }
 .empty { padding: 14px; color: var(--muted); font-size: 12.5px; }
 
-/* ---------- Rodapé solto ---------- */
-.dock { flex: none; }
+/* ---------- Rodapé solto (um .kit-panel com os botões em linha) ---------- */
+.foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 9px 10px; }
 .foot-note { margin: 0 8px 0 6px; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
 /* O aviso de salvo sobe acima do rodapé, sem cobrir os botões */
 .toast { bottom: 76px; }
@@ -110,5 +133,5 @@ label.field { cursor: pointer; }
 .broken p { margin: 0 0 8px; color: var(--muted); line-height: 1.5; text-wrap: balance; }
 
 @media (prefers-reduced-motion: reduce) {
-  .nb, .project .grow { transition: none; }
+  .kit-rail-item, .kit-corner-btn, .kit-seg-btn, .stat-input, .project .grow { transition: none; }
 }

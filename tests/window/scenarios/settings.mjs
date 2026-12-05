@@ -80,7 +80,7 @@ const layout = (settings) =>
     const side = q(".side"), card = q(".card-panel"), list = q(".list");
     const cutBy = (sel) => [...document.querySelectorAll(sel)]
       .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.trim().slice(0, 40));
-    const cut = cutBy(".field .title, .crumb, .big-title, .presence b, .presence .ln, .foot-note, .kit-pill, .btn, .metric .label, .metric .sub");
+    const cut = cutBy(".field .title, .crumb, .kit-title, .presence b, .presence .ln, .foot-note, .kit-seg-btn, .btn, .kit-stat-label, .stat .sub");
     // Rows of a list scrolled out of view are inside the window: only what no scroller holds counts
     const outside = [...document.querySelectorAll("#root *")].filter((e) => !e.closest(".scroll")).filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5); }).map((e) => e.className || e.tagName).slice(0, 8);
     return {
@@ -88,8 +88,8 @@ const layout = (settings) =>
       side: side && { scroll: side.scrollHeight, client: side.clientHeight, overflows: side.scrollHeight > side.clientHeight + 1 },
       card: card && { scroll: card.scrollHeight, client: card.clientHeight, overflows: card.scrollHeight > card.clientHeight + 1 },
       list: list && { scroll: list.scrollHeight, client: list.clientHeight, overflows: list.scrollHeight > list.clientHeight + 1 },
-      dock: box(q(".dock")), strip: box(q(".strip")), rail: box(q(".rail")), body: box(q(".body")),
-      pillRows: { modes: rows(".modes .kit-pill"), types: rows(".types .kit-pill") },
+      dock: box(q(".foot")), strip: box(q(".strip")), rail: box(q(".kit-rail")), body: box(q(".body")),
+      pillRows: { modes: rows(".modes .kit-seg-btn"), types: rows(".types .kit-seg-btn") },
       // Room left under the last panel of the right column (negative: it scrolls)
       slack: side && side.lastElementChild ? Math.round(side.getBoundingClientRect().bottom - side.lastElementChild.getBoundingClientRect().bottom) : null,
       cut, outside,
@@ -125,20 +125,20 @@ export async function settingsPart(b, app, facts) {
     crumb: document.querySelector(".strip .crumb")?.textContent,
     pill: document.querySelector(".strip #pill")?.textContent,
     controls: [...document.querySelectorAll(".strip .window-controls button")].map((x) => x.getAttribute("aria-label")),
-    title: document.querySelector(".big-title")?.textContent,
+    title: document.querySelector(".kit-title")?.textContent,
   })`);
   b.expect("strip reads 'Quack Presence / Card', the state pill and the controls", strip.crumb === "Quack Presence / Card" && strip.pill === "No Discord" && JSON.stringify(strip.controls) === '["Minimizar","Fechar"]', strip);
-  b.expect("big title with a dimmed part: 'Card no Discord'", strip.title === "Card no Discord" && (await settings.text(".big-title .dim")) === "no Discord", strip.title);
+  b.expect("big title with a dimmed part: 'Card no Discord'", strip.title === "Card no Discord" && (await settings.text(".kit-title .kit-dim")) === "no Discord", strip.title);
   const drag = {
     crumb: await wouldDrag(settings, ".strip .crumb"),
     statePill: await wouldDrag(settings, ".strip #pill"),
     stripItself: await wouldDrag(settings, ".strip"),
     controlsGap: await wouldDrag(settings, ".strip .window-controls"),
-    title: await wouldDrag(settings, ".big-title .dim"),
+    title: await wouldDrag(settings, ".kit-title .kit-dim"),
     gapBetweenPanels: await wouldDrag(settings, "#root"),
     minimise: await wouldDrag(settings, ".strip .window-controls button"),
     close: await wouldDrag(settings, ".strip .close"),
-    modePill: await wouldDrag(settings, ".modes .kit-pill"),
+    modePill: await wouldDrag(settings, ".modes .kit-seg-btn"),
     railTab: await wouldDrag(settings, ".tabs button"),
     panel: await wouldDrag(settings, ".card-panel"),
   };
@@ -169,46 +169,68 @@ export async function settingsPart(b, app, facts) {
   };
   fits(facts.settingsLayout.card, "Card");
   b.expect("Card: the tab's panels fit without scrolling", !facts.settingsLayout.card.side.overflows, facts.settingsLayout.card.side);
-  // Both pill rows at the kit's own spacing (pill padding 14, gap 6): the type row was once tightened
-  // to 9 and 5 to fit, and looked smaller than Modo do card beside it
+  // The kit's pieces at the kit's measurements: rail 64 with 42 items, every loose panel a .kit-panel
+  // (radius 20, the opaque --panel, no backdrop-filter: the WebView2 runs without a GPU)
+  const kitSizes = await settings.ev(`(() => {
+    const cs = (e) => getComputedStyle(e);
+    const rail = document.querySelector("nav.kit-rail.kit-panel"), items = [...document.querySelectorAll(".kit-rail-item")];
+    const panels = [...document.querySelectorAll("#root section, #root footer, #root nav")];
+    return {
+      rail: rail && { width: rail.getBoundingClientRect().width, radius: cs(rail).borderRadius },
+      items: items.map((i) => [i.getBoundingClientRect().width, i.getBoundingClientRect().height, cs(i).borderRadius]),
+      panels: panels.map((p) => ({ cls: p.className, kit: p.classList.contains("kit-panel"), radius: cs(p).borderRadius, bg: cs(p).backgroundColor, blur: cs(p).backdropFilter })),
+      corner: (() => { const c = document.querySelector(".card-panel > .panel-head > .kit-corner-btn, .card-panel .kit-corner-btn"); return c && { w: c.getBoundingClientRect().width, radius: cs(c).borderRadius, bg: cs(c).backgroundColor, color: cs(c).color, position: cs(c).position }; })(),
+      title: (() => { const t = document.querySelector("h1.kit-title"); return t && { size: cs(t).fontSize, weight: cs(t).fontWeight, dim: cs(t.querySelector(".kit-dim")).color }; })(),
+    };
+  })()`);
+  facts.settingsLayout.kitSizes = kitSizes;
+  b.log("kit sizes", JSON.stringify(kitSizes));
+  b.expect("rail: the kit's 64 wide, five items of 42", kitSizes.rail?.width === 64 && kitSizes.items.length === 5 && kitSizes.items.every(([w, hh]) => w === 42 && hh === 42), kitSizes);
+  b.expect("every loose panel is a .kit-panel: radius 20, --panel, no backdrop-filter", kitSizes.panels.length >= 5 && kitSizes.panels.every((p) => p.kit && p.radius === "20px" && p.bg === "rgb(19, 19, 24)" && p.blur === "none"), kitSizes.panels);
+  b.expect("corner button: the kit's 28 in the panel's corner, today's --surface-2 and muted icon", kitSizes.corner?.w === 28 && kitSizes.corner.position === "absolute" && kitSizes.corner.bg === "rgba(255, 255, 255, 0.08)" && kitSizes.corner.color === "rgb(154, 151, 143)", kitSizes.corner);
+  b.expect("title: the kit's 34/600, the dim part in --faint as today", kitSizes.title?.size === "34px" && kitSizes.title.weight === "600" && kitSizes.title.dim === "rgb(107, 104, 97)", kitSizes.title);
+  // Both pill rows at the kit's own spacing (.kit-seg: padding 3 around, each button 5 by 12, 12.5 and
+  // 600): the type row was once tightened to fit, and looked smaller than Modo do card beside it
   const spacing = await settings.ev(`(() => {
-    const of = (row) => { const p = getComputedStyle(document.querySelector(row + " .kit-pill")), r = getComputedStyle(document.querySelector(row)); return { padL: p.paddingLeft, padR: p.paddingRight, gap: r.columnGap, rowGap: r.rowGap, font: p.fontSize, height: p.height }; };
+    const of = (row) => { const p = getComputedStyle(document.querySelector(row + " .kit-seg-btn")), r = getComputedStyle(document.querySelector(row)); return { padL: p.paddingLeft, padR: p.paddingRight, padT: p.paddingTop, segPad: r.padding, gap: r.columnGap, font: p.fontSize, weight: p.fontWeight, height: p.height }; };
     return { modes: of(".modes"), types: of(".types") };
   })()`);
   facts.settingsLayout.pillSpacing = spacing;
-  b.expect("Modo do card and Tipo de atividade: same pill padding and gap, the kit's (14 and 6)", JSON.stringify(spacing.modes) === JSON.stringify(spacing.types) && spacing.types.padL === "14px" && spacing.types.padR === "14px" && spacing.types.gap === "6px", spacing);
+  b.expect("Modo do card and Tipo de atividade: the same .kit-seg spacing, the kit's (3 around, 5 by 12, 12.5/600)", JSON.stringify(spacing.modes) === JSON.stringify(spacing.types) && spacing.types.padL === "12px" && spacing.types.padR === "12px" && spacing.types.padT === "5px" && spacing.types.segPad === "3px" && spacing.types.font === "12.5px" && spacing.types.weight === "600", spacing);
   // The five activity types on one line with no name cut, whichever is chosen (the chosen one is
   // bold, so wider): once Competindo wrapped alone onto a second line
   const typeRow = {};
-  for (const v of await settings.ev(`[...document.querySelectorAll(".types .kit-pill")].map((p) => p.dataset.value)`)) {
-    await settings.click(`.types .kit-pill[data-value="${v}"]`);
+  for (const v of await settings.ev(`[...document.querySelectorAll(".types .kit-seg-btn")].map((p) => p.dataset.value)`)) {
+    await settings.click(`.types .kit-seg-btn[data-value="${v}"]`);
     typeRow[v] = await settings.ev(`(() => {
+      // slack: from the seg's right edge to the panel's content edge (its padding of 14 kept)
       const row = document.querySelector(".types"), r = row.getBoundingClientRect(), pills = [...row.children];
+      const sec = row.closest(".panel-sec"), sr = sec.getBoundingClientRect(), pad = parseFloat(getComputedStyle(sec).paddingRight);
       const tops = new Set(pills.map((p) => Math.round(p.getBoundingClientRect().top)));
-      return { pills: pills.length, rows: tops.size, slack: Math.round(r.right - pills.at(-1).getBoundingClientRect().right), cut: pills.filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.textContent) };
+      return { pills: pills.length, rows: tops.size, segWidth: Math.round(r.width), slack: Math.round(sr.right - pad - r.right), cut: pills.filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.textContent) };
     })()`);
   }
   facts.settingsLayout.typeRow = typeRow;
   b.log("type row slack", JSON.stringify(Object.fromEntries(Object.entries(typeRow).map(([k, t]) => [k, t.slack]))));
-  b.expect("Tipo de atividade: five pills on one line inside the panel with a few pixels to spare, no name cut, with each one chosen", Object.keys(typeRow).length === 5 && Object.values(typeRow).every((t) => t.pills === 5 && t.rows === 1 && t.slack >= 4 && t.cut.length === 0), typeRow);
+  b.expect("Tipo de atividade: five pills on one line inside the panel's padding, no name cut, with each one chosen", Object.keys(typeRow).length === 5 && Object.values(typeRow).every((t) => t.pills === 5 && t.rows === 1 && t.slack >= 0 && t.cut.length === 0), typeRow);
   // The tightest row: Assistindo chosen (bold, the widest)
-  await settings.click(`.types .kit-pill[data-value="assistindo"]`);
+  await settings.click(`.types .kit-seg-btn[data-value="assistindo"]`);
   await capture(b, settings, "2-settings-1b-card-assistindo");
 
   // A pill, another pill and a toggle; the preview follows each one
-  const modes = await settings.ev(`[...document.querySelectorAll(".modes .kit-pill")].map((p) => [p.dataset.value, p.classList.contains("on")])`);
+  const modes = await settings.ev(`[...document.querySelectorAll(".modes .kit-seg-btn")].map((p) => [p.dataset.value, p.classList.contains("on")])`);
   const wasOn = modes.find((m) => m[1])?.[0];
   const middle = modes[Math.floor(modes.length / 2)][0];
   const pick = middle !== wasOn ? middle : modes[modes.length - 1][0];
   const before = await settings.text("#preview");
-  await settings.click(`.modes .kit-pill[data-value="${pick}"]`);
+  await settings.click(`.modes .kit-seg-btn[data-value="${pick}"]`);
   const after = await settings.text("#preview");
-  const onNow = await settings.ev(`[...document.querySelectorAll(".modes .kit-pill.on")].map((p) => p.dataset.value)`);
+  const onNow = await settings.ev(`[...document.querySelectorAll(".modes .kit-seg-btn.on")].map((p) => p.dataset.value)`);
   b.expect(`mode pill: ${wasOn} to ${pick}, the only one lit, and the preview changed`, JSON.stringify(onNow) === JSON.stringify([pick]) && before !== after, { modes, onNow, before, after });
-  const pillOn = await settings.style(`.modes .kit-pill.on`, ["background-color", "color"]);
+  const pillOn = await settings.style(`.modes .kit-seg-btn.on`, ["background-color", "color"]);
   b.expect("the chosen pill is light, not yellow", pillOn["background-color"] === "rgb(246, 244, 238)", pillOn);
-  await settings.click(`.types .kit-pill[data-value="ouvindo"]`);
-  b.expect("type pill Ouvindo: the preview says Ouvindo", (await settings.text("#preview .kind")) === "Ouvindo" && (await settings.exists(`.types .kit-pill.on[data-value="ouvindo"]`)));
+  await settings.click(`.types .kit-seg-btn[data-value="ouvindo"]`);
+  b.expect("type pill Ouvindo: the preview says Ouvindo", (await settings.text("#preview .kind")) === "Ouvindo" && (await settings.exists(`.types .kit-seg-btn.on[data-value="ouvindo"]`)));
   const timerBefore = await settings.exists("#preview .time");
   await settings.click(`button[role=switch][aria-label="Timer"]`);
   const timer = { before: timerBefore, after: await settings.exists("#preview .time"), checked: await settings.ev(`document.querySelector('button[role=switch][aria-label="Timer"]').getAttribute("aria-checked")`) };
@@ -225,10 +247,10 @@ export async function settingsPart(b, app, facts) {
   // ---------- Comportamento: big numbers, the clamp, a field kept across a new state ----------
   await settings.click(`.tabs button[data-tab="1"]`);
   await settings.waitFor(`.tabs button.on[data-tab="1"]`);
-  b.expect("strip path and title follow the tab", (await settings.text(".strip .crumb")) === "Quack Presence / Comportamento" && (await settings.text(".big-title")) === "Comportamento do programa");
+  b.expect("strip path and title follow the tab", (await settings.text(".strip .crumb")) === "Quack Presence / Comportamento" && (await settings.text(".kit-title")) === "Comportamento do programa");
   b.expect("the preview stays in every tab", await settings.exists(".card-panel #preview"));
-  const nums = await settings.ev(`[...document.querySelectorAll("input.big-num")].map((i) => ({ key: i.dataset.key, value: i.value, min: i.min, max: i.max, size: getComputedStyle(i).fontSize, weight: getComputedStyle(i).fontWeight, unit: i.nextElementSibling?.textContent }))`);
-  b.expect("three big thin numbers with their ranges and units", JSON.stringify(nums.map((n) => [n.key, n.min, n.max, n.unit])) === JSON.stringify([["ociosoMinutos", "1", "240", "min"], ["ausenteMinutos", "0", "240", "min"], ["intervaloSegundos", "3", "3600", "s"]]) && nums.every((n) => n.size === "30px" && n.weight === "300"), nums);
+  const nums = await settings.ev(`[...document.querySelectorAll(".kit-stat-value input")].map((i) => ({ key: i.dataset.key, value: i.value, min: i.min, max: i.max, size: getComputedStyle(i).fontSize, weight: getComputedStyle(i).fontWeight, unit: i.nextElementSibling?.textContent }))`);
+  b.expect("three big thin numbers (the kit's 44/300) with their ranges and units", JSON.stringify(nums.map((n) => [n.key, n.min, n.max, n.unit])) === JSON.stringify([["ociosoMinutos", "1", "240", "min"], ["ausenteMinutos", "0", "240", "min"], ["intervaloSegundos", "3", "3600", "s"]]) && nums.every((n) => n.size === "44px" && n.weight === "300"), nums);
   await capture(b, settings, "2-settings-3-comportamento");
   facts.settingsLayout.comportamento = await layout(settings);
   b.log("layout comportamento", JSON.stringify(facts.settingsLayout.comportamento));
@@ -240,14 +262,14 @@ export async function settingsPart(b, app, facts) {
   await settings.ev(`document.querySelector('input[data-key="ociosoMinutos"]').select()`);
   await settings.send("Input.insertText", { text: "999" });
   await settings.ev(`document.activeElement.blur()`);
-  const clamp = await settings.ev(`(() => { const i = document.querySelector('input[data-key="ociosoMinutos"]'); const s = i.closest(".metric").querySelector(".sub"); return { value: i.value, hint: s.textContent, fix: s.classList.contains("fix"), hidden: s.classList.contains("hidden"), line: getComputedStyle(i).borderBottomColor }; })()`);
+  const clamp = await settings.ev(`(() => { const i = document.querySelector('input[data-key="ociosoMinutos"]'); const s = i.closest(".stat").querySelector(".sub"); return { value: i.value, hint: s.textContent, fix: s.classList.contains("fix"), hidden: s.classList.contains("hidden"), line: getComputedStyle(i).borderBottomColor }; })()`);
   b.expect("999 clamped to 240 with 'Ajustado para 240: vai de 1 a 240' in red", clamp.value === "240" && clamp.hint === "Ajustado para 240: vai de 1 a 240" && clamp.fix && !clamp.hidden, clamp);
   // Something unreadable comes back to the previous value
   await settings.click(`input[data-key="ausenteMinutos"]`);
   await settings.ev(`document.querySelector('input[data-key="ausenteMinutos"]').select()`);
   await settings.send("Input.insertText", { text: "-" });
   await settings.ev(`document.activeElement.blur()`);
-  const bad = await settings.ev(`(() => { const i = document.querySelector('input[data-key="ausenteMinutos"]'); const s = i.closest(".metric").querySelector(".sub"); return { value: i.value, hint: s.textContent, fix: s.classList.contains("fix") }; })()`);
+  const bad = await settings.ev(`(() => { const i = document.querySelector('input[data-key="ausenteMinutos"]'); const s = i.closest(".stat").querySelector(".sub"); return { value: i.value, hint: s.textContent, fix: s.classList.contains("fix") }; })()`);
   b.expect("an unreadable number goes back with 'Número inválido: voltou para 5'", bad.value === "5" && bad.hint === "Número inválido: voltou para 5" && bad.fix, bad);
 
   // 9999 seconds is past 3600: the row with no hint grows a line, and the tab must still fit
@@ -255,7 +277,7 @@ export async function settingsPart(b, app, facts) {
   await settings.ev(`document.querySelector('input[data-key="intervaloSegundos"]').select()`);
   await settings.send("Input.insertText", { text: "9999" });
   await settings.ev(`document.activeElement.blur()`);
-  const clamp2 = await settings.ev(`(() => { const i = document.querySelector('input[data-key="intervaloSegundos"]'); const s = i.closest(".metric").querySelector(".sub"); return { value: i.value, hint: s.textContent, fix: s.classList.contains("fix"), hidden: s.classList.contains("hidden") }; })()`);
+  const clamp2 = await settings.ev(`(() => { const i = document.querySelector('input[data-key="intervaloSegundos"]'); const s = i.closest(".stat").querySelector(".sub"); return { value: i.value, hint: s.textContent, fix: s.classList.contains("fix"), hidden: s.classList.contains("hidden") }; })()`);
   b.expect("9999 seconds clamped to 3600 with its hint", clamp2.value === "3600" && clamp2.hint === "Ajustado para 3600: vai de 3 a 3600" && clamp2.fix && !clamp2.hidden, clamp2);
   facts.settingsLayout.comportamentoClamped = await layout(settings);
   b.log("layout comportamento clamped", JSON.stringify(facts.settingsLayout.comportamentoClamped));
@@ -272,7 +294,7 @@ export async function settingsPart(b, app, facts) {
   await b.waitUntil("pill says Sem card", async () => (await settings.text("#pill")) === "Sem card", 10000);
   const typed = await settings.ev(`({ value: document.querySelector('input[data-key="intervaloSegundos"]').value, focused: document.activeElement?.dataset?.key })`);
   b.expect("a new state changed the pill and kept the number being typed, focus included", typed.value === "77" && typed.focused === "intervaloSegundos", typed);
-  b.expect("the clamp hint survived the new state too", (await settings.text(`.metric:has([data-key="ociosoMinutos"]) .sub`)) === "Ajustado para 240: vai de 1 a 240");
+  b.expect("the clamp hint survived the new state too", (await settings.text(`.stat:has([data-key="ociosoMinutos"]) .sub`)) === "Ajustado para 240: vai de 1 a 240");
   delete app.status.card;
   await b.waitUntil("pill back to No Discord", async () => (await settings.text("#pill")) === "No Discord", 10000);
 
@@ -281,7 +303,7 @@ export async function settingsPart(b, app, facts) {
   await settings.waitFor(`.tabs button.on[data-tab="2"]`);
   const names = () => settings.ev(`[...document.querySelectorAll(".list .project .title")].map((t) => t.textContent)`);
   b.expect("a T3 project that arrived on another tab is in the list", (await names()).includes("Bench Novo"), await names());
-  b.expect("strip and title: Projetos no card", (await settings.text(".strip .crumb")) === "Quack Presence / Projetos" && (await settings.text(".big-title")) === "Projetos no card");
+  b.expect("strip and title: Projetos no card", (await settings.text(".strip .crumb")) === "Quack Presence / Projetos" && (await settings.text(".kit-title")) === "Projetos no card");
   await capture(b, settings, "2-settings-5-projetos");
   const extra = Array.from({ length: 12 }, (_, i) => `Bench ${String(i + 1).padStart(2, "0")}`);
   app.status.projetos = [...BASE_PROJECTS, "Bench Novo", ...extra];
@@ -297,7 +319,7 @@ export async function settingsPart(b, app, facts) {
   const row = `.list .project:nth-child(12)`;
   await settings.ev(`document.querySelector(${JSON.stringify(row)}).scrollIntoView({ block: "nearest" })`);
   const scrollBefore = await settings.ev(`document.querySelector(".list").scrollTop`);
-  await settings.click(`${row} .kit-pill[data-value="esconder"]`);
+  await settings.click(`${row} .kit-seg-btn[data-value="esconder"]`);
   const rowAfter = await settings.ev(`(() => { const r = document.querySelector(${JSON.stringify(row)}); return { name: r.querySelector(".title").textContent, gone: r.classList.contains("gone"), line: getComputedStyle(r.querySelector(".title")).textDecorationLine, opacity: getComputedStyle(r.querySelector(".grow")).opacity, scroll: document.querySelector(".list").scrollTop, others: document.querySelectorAll(".list .project.gone").length }; })()`);
   b.expect(`hiding '${target}' keeps the list's scroll (${scrollBefore})`, scrollBefore > 0 && Math.abs(rowAfter.scroll - scrollBefore) <= 1, { scrollBefore, rowAfter });
   b.expect("the hidden project is dimmed and struck, and it is the only one", rowAfter.name === target && rowAfter.gone && rowAfter.line === "line-through" && Number(rowAfter.opacity) < 1 && rowAfter.others === 1, rowAfter);
@@ -325,7 +347,7 @@ export async function settingsPart(b, app, facts) {
 
   // ---------- second open: back to Card from the top, saved values, no maximise, Fechar ----------
   ({ settings, setWin } = await openSettings(b, app));
-  const reopened = await settings.ev(`({ tab: document.querySelector(".tabs button.on")?.dataset.tab, scroll: document.querySelector(".scroll")?.scrollTop, mode: document.querySelector(".modes .kit-pill.on")?.dataset.value, type: document.querySelector(".types .kit-pill.on")?.dataset.value })`);
+  const reopened = await settings.ev(`({ tab: document.querySelector(".tabs button.on")?.dataset.tab, scroll: document.querySelector(".scroll")?.scrollTop, mode: document.querySelector(".modes .kit-seg-btn.on")?.dataset.value, type: document.querySelector(".types .kit-seg-btn.on")?.dataset.value })`);
   b.expect("opened again: Card tab, scrolled to the top, the saved mode and type", reopened.tab === "0" && reopened.scroll === 0 && reopened.mode === pick && reopened.type === "ouvindo", reopened);
   const maxCmd = await settings.ev(`window.__TAURI__.core.invoke("plugin:window|internal_toggle_maximize").then(() => "ok", (e) => "error: " + e)`);
   await b.sleep(400);
@@ -359,8 +381,8 @@ export async function settingsPart(b, app, facts) {
   // ---------- fourth open: a change then Cancelar sends nothing ----------
   ({ settings, setWin } = await openSettings(b, app));
   const n4 = configLines().length;
-  const other = (await settings.ev(`[...document.querySelectorAll(".modes .kit-pill:not(.on)")].map((p) => p.dataset.value)`))[0];
-  await settings.click(`.modes .kit-pill[data-value="${other}"]`);
+  const other = (await settings.ev(`[...document.querySelectorAll(".modes .kit-seg-btn:not(.on)")].map((p) => p.dataset.value)`))[0];
+  await settings.click(`.modes .kit-seg-btn[data-value="${other}"]`);
   await settings.clickText("Cancelar");
   await gone(b, app, setWin, "Cancelar");
   await b.sleep(500);
