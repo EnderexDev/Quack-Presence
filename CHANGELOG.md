@@ -12,6 +12,9 @@ line under [Unreleased], and `npm run release` turns that section into the versi
 - The settings window is 32 px taller, so Comportamento fits with the larger numbers.
 - The activity type, Quando ocioso, each project's state and the tray's card modes are now one segmented row each, instead of separate pills. Modo do card in the settings window stays as separate pills.
 
+### Fixed
+- In the settings window's card preview, the field chips (projeto, thread, atividade, modelo, agentes) no longer touch each other when the line wraps onto several rows, and they sit a little further from the dots between them.
+
 ## [1.3.0] - 2026-12-04
 
 ### Changed
