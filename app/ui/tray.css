@@ -2,17 +2,20 @@
   O painel da bandeja (tray.html), por cima de kit.css e base.css. A janela é transparente e tem a
   altura do painel (tray.js mede e o Rust ajusta), então o painel é a única coisa desenhada nela.
   Estilo novo (spec de 04/12/26): o fundo --bg com três painéis soltos em cima (o agora, a versão
-  e o rodapé). Sem sombra por fora: a janela é do tamanho exato do painel.
+  e o rodapé), com as peças do kit de layout do Quackify desde 05/12/26. Sem sombra por fora: a
+  janela é do tamanho exato do painel.
 */
 body.traybody { background: transparent; }
 
-/* overflow: a sombra dos painéis de dentro (.panel, .dock) não pode sair pelos cantos
-   transparentes da janela, senão vira sombra por fora */
+/* overflow: a sombra dos painéis de dentro (.kit-panel) não pode sair pelos cantos transparentes
+   da janela, senão vira sombra por fora. Ela também não entra na altura medida (fit mede o .tray) */
 .tray {
   display: flex; flex-direction: column; gap: 8px; overflow: hidden;
   padding: 10px;
   background: var(--bg); border: 1px solid var(--panel-line); border-radius: var(--r-lg);
 }
+/* Os três painéis soltos são .kit-panel (fundo --panel, filete, raio 20 e sombra do kit) */
+.tray > .kit-panel { min-width: 0; }
 
 .tray .brand { gap: 11px; padding: 4px 6px 2px; }
 .tray .brand .logo { width: 36px; height: 36px; }
@@ -28,31 +31,43 @@ body.traybody { background: transparent; }
 #card .note { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
 #modes { display: flex; flex-direction: column; gap: 8px; }
 
-/* Os modos em pílulas, sempre numa linha só (o .pills de base.css quebra linha, aqui não). Cada
-   pílula tem a largura do nome, como no mockup. Com quatro (.many) a letra e a folga diminuem; com
-   cinco ou mais (.crowded) diminuem mais. Se mesmo assim não cabem, fitPills (tray.js) põe um teto
-   que corta só os nomes mais compridos, em reticências, com o nome inteiro no title da pílula */
-#modes .pills { flex-wrap: nowrap; }
-#modes .kit-pill { flex: none; min-width: 0; overflow: hidden; }
-#modes .kit-pill > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#modes .pills.many { gap: 4px; }
-#modes .pills.many .kit-pill { padding: 0 7px; font-size: 12px; }
-#modes .pills.crowded { gap: 3px; }
-#modes .pills.crowded .kit-pill { padding: 0 6px; font-size: 11.5px; }
+/* Os modos no controle segmentado do kit (.kit-seg), numa linha só. A pílula clara (.kit-seg-pill)
+   fica embaixo do modo escolhido; tray.js põe ela no lugar. Cada modo divide a fila por igual, mas
+   nunca fica menor que o próprio nome. Com quatro (.many) a letra e a folga diminuem; com cinco ou
+   mais (.crowded) diminuem mais. Se mesmo assim não cabem, fitPills (tray.js) põe um teto que corta
+   só os nomes mais compridos, em reticências, com o nome inteiro no title do botão */
+#modes .kit-seg-btn { text-transform: capitalize; }
+#modes .kit-seg-btn > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#modes .kit-seg.many .kit-seg-btn { padding-left: 7px; padding-right: 7px; font-size: 12px; }
+#modes .kit-seg.crowded .kit-seg-btn { padding-left: 6px; padding-right: 6px; font-size: 11.5px; }
+/* As cores de antes: a escolhida é clara com o nome escuro (no kit ela é --surface-3 com o nome
+   claro); o fundo das outras é o --surface-2 do próprio .kit-seg */
+#modes .kit-seg-pill { background: var(--text); transition: transform var(--t-fast) var(--ease-out), width var(--t-fast) var(--ease-out); }
+#modes .kit-seg-btn.on, #modes .kit-seg-btn.on:hover { color: var(--bg); }
 
-/* ---------- A versão: o número grande, o Atualizar sozinho ao lado e o botão no canto ---------- */
-.upd { display: flex; flex-direction: column; gap: 8px; }
-/* O canto sem botão (cópia de dev, atualizando) guarda a altura do botão: o painel não pula */
-.upd .panel-head { min-height: 30px; }
+/* ---------- A versão: o número grande do kit, o Atualizar sozinho ao lado e o botão no canto ---------- */
+/* position: o .kit-corner-btn e o Atualizar ficam no canto do painel, que o .kit-panel não posiciona */
+.upd { position: relative; display: flex; flex-direction: column; gap: 8px; }
 .ver-row { display: flex; align-items: flex-end; gap: 10px; min-width: 0; }
 /* O texto ao lado do número, alinhado pela base com ele */
 .ver-row .side { align-items: flex-end; gap: 1px; padding-bottom: 3px; font-size: 12px; color: var(--muted); text-align: right; white-space: nowrap; }
 .ver-row .side .hint { font-size: 11.5px; color: var(--faint); }
 .ver-row .tog { margin-bottom: 1px; }
+/* O Verificar: o fundo --surface-2 de antes (no kit o botão do canto é transparente), o ícone de 14 */
+.upd .kit-corner-btn { background: var(--surface-2); }
+.upd .kit-corner-btn:not(:disabled):hover { background: var(--surface-3); }
+.upd .kit-corner-btn:disabled:hover { color: var(--muted); }
+.upd .kit-corner-btn svg { width: 14px; height: 14px; }
+/* O Atualizar (versão nova com o automático desligado) no mesmo canto do Verificar */
+.upd .upd-now { position: absolute; top: 12px; right: 12px; }
 /* A mensagem do momento: versão nova achada, atualizando, procurando */
 .upd-msg { font-size: 12px; line-height: 1.35; color: var(--muted); }
 .upd-msg.new { color: var(--text); font-weight: 600; }
 
 /* ---------- O rodapé: Configurações à esquerda; reconectar, os dois arquivos e sair à direita ---------- */
-.actions { gap: 2px; padding: 8px; }
+.actions { display: flex; align-items: center; gap: 2px; padding: 8px; }
 .actions .sep { width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
+
+@media (prefers-reduced-motion: reduce) {
+  #modes .kit-seg-pill { transition: none; }
+}

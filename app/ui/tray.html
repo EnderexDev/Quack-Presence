@@ -9,14 +9,14 @@
 <script type="module" src="tray.js"></script>
 </head>
 <body class="traybody">
-  <!-- O fundo escuro com três painéis soltos: o agora, a versão e o rodapé -->
+  <!-- O fundo escuro com três painéis soltos do kit (.kit-panel): o agora, a versão e o rodapé -->
   <div class="tray" id="tray">
     <header class="brand">
       <span class="logo"></span>
       <div class="names"><span class="wordmark">Quack Presence</span><span class="studio" id="app"></span></div>
     </header>
 
-    <section class="panel now">
+    <section class="kit-panel now">
       <div class="panel-sec row status">
         <span class="dot" id="dot"></span>
         <span class="grow" id="estado">Carregando...</span>
@@ -26,23 +26,22 @@
       <div class="panel-sec" id="modes"></div>
     </section>
 
-    <section class="panel panel-sec upd" id="upd">
-      <div class="panel-head">
-        <span class="label">Versão</span>
-        <button class="btn small strong hidden" id="updnow">Atualizar</button>
-        <button class="kit-icon-btn hidden" id="updcheck" title="Verificar: procurar agora uma versão nova no GitHub" aria-label="Verificar">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
-        </button>
-      </div>
+    <!-- A versão: o número grande do kit (.kit-stat) com o Atualizar sozinho ao lado; no canto, o
+         Verificar (.kit-corner-btn) ou o Atualizar, nunca os dois -->
+    <section class="kit-panel panel-sec upd" id="upd">
+      <button class="btn small strong upd-now hidden" id="updnow">Atualizar</button>
+      <button class="kit-corner-btn hidden" id="updcheck" title="Verificar: procurar agora uma versão nova no GitHub" aria-label="Verificar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+      </button>
       <div class="ver-row">
-        <span class="big-num grow" id="updver"></span>
+        <div class="kit-stat grow"><span class="kit-stat-label">Versão</span><span class="kit-stat-value" id="updver"></span></div>
         <span class="side stack" id="updside"><span id="updtxt">Atualizar sozinho</span><span class="hint hidden" id="updhint">não se atualiza</span></span>
         <button class="tog" id="updauto" role="switch" aria-label="Atualizar sozinho" title="Instalar sozinho as versões novas do GitHub"></button>
       </div>
       <span class="sub upd-msg hidden" id="updmsg"></span>
     </section>
 
-    <footer class="dock actions">
+    <footer class="kit-panel actions">
       <button class="btn" id="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
         Configurações

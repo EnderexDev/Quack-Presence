@@ -3,7 +3,7 @@
   moldura e sem redimensionar. O molde é o instalador do Quackify (src/styles/components/setup.css):
   uma barra fina para arrastar, a marca no meio, a linha de estado, as opções e uma ação só.
   No estilo novo (spec de 04/12/26) a barra leva os botões da janela do kit (minimizar e fechar) e
-  as opções ficam num painel solto (.panel de base.css).
+  as opções ficam num painel solto (.kit-panel do kit, desde 05/12/26).
   Fica de fora o que o Quackify tem e este app não leva: a aura amarela, o anel girando na logo,
   o brilho embaixo do botão e o pulo no fim. O único movimento é a barra enquanto instala, e ela
   some quando a instalação acaba.
@@ -70,8 +70,8 @@ body.setupbody { background: var(--bg); }
 @keyframes setup-slide { from { transform: translateX(-100%); } to { transform: translateX(286%); } }
 
 /* ---------- Opções, num painel solto ---------- */
-/* O painel (fundo, raio e sombra) vem de .panel em base.css; o caminho que perde o começo (.path)
-   também. O filete entre as linhas fica aqui, já que o .panel não traz um */
+/* O painel (fundo --panel, raio 20 e sombra) vem do .kit-panel do kit; o caminho que perde o
+   começo (.path) vem de base.css. O filete entre as linhas fica aqui, já que o kit não traz um */
 .setup-opts { flex: none; }
 .setup-row { min-height: 50px; padding: 8px 14px; }
 .setup-row + .setup-row { border-top: 1px solid var(--line); }
