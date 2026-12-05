@@ -7,6 +7,11 @@ line under [Unreleased], and `npm run release` turns that section into the versi
 
 ## [Unreleased]
 
+### Changed
+- The rail, big titles, big numbers, corner buttons and panels of the three windows now use the layout kit shared with Quackify. The settings rail is wider, the panels are rounder, and the big numbers (the version in the tray, the three in Comportamento) are larger, with their labels no longer in capitals. The colours stay the same.
+- The settings window is 32 px taller, so Comportamento fits with the larger numbers.
+- The activity type, Quando ocioso, each project's state and the tray's card modes are now one segmented row each, instead of separate pills. Modo do card in the settings window stays as separate pills.
+
 ## [1.3.0] - 2026-12-04
 
 ### Changed
