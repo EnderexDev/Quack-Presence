@@ -3,7 +3,7 @@
 // the panel inside a trial. Each trial: the panel open and settled, one action, then the panel's
 // visibility at 1.5 s and 3 s, the focus events the page saw (tauri://focus and blur, the same
 // WindowEvent::Focused the Rust handler gets), and the foreground seen from the bench desktop.
-// Actions: a mode button (#modes button, .seg on ed18b27, .kit-pill on master), the switch off
+// Actions: a mode button (#modes button, .seg on ed18b27, .kit-pill on master, .kit-seg-btn after the kit swap), the switch off
 // and on (#ativo), config.json rewritten from outside (another modoAtivo), a "view" emitted to the
 // page with nothing clicked, and an idle control. Rows go to <out>/hide-probe.json.
 // Env HIDE_PROBE_TRIALS (default 6) sets the trials per action.
@@ -105,8 +105,8 @@ export default async function hideProbe(b) {
     // A mode button that is not the active one
     await trial("mode", i, async () => {
       const target = await tray.ev(`(() => { const all = [...document.querySelectorAll("#modes button")]; const k = all.findIndex((x) => !x.classList.contains("on")); return k + 1; })()`);
-      const name = await tray.ev(`document.querySelector("#modes button:nth-child(${target})").title`);
-      await tray.click(`#modes button:nth-child(${target})`);
+      const name = await tray.ev(`document.querySelector("#modes .kit-seg-btn:nth-of-type(${target})").title`);
+      await tray.click(`#modes .kit-seg-btn:nth-of-type(${target})`);
       return name;
     }, (e, name) => e.modeOn === name && e.cfgModo === name);
     await trial("switch-off", i, async () => {
