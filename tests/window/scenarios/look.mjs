@@ -25,8 +25,9 @@ const TRAY = {
   "big number label: Versão": "#upd .label, #upd .kit-stat-label",
   "corner button: Verificar": "#updcheck",
   "corner button: Atualizar": "#updnow",
-  "pill": "#modes .kit-pill:not(.on)",
-  "pill chosen": "#modes .kit-pill.on",
+  "pill": "#modes .kit-pill:not(.on), #modes .kit-seg-btn:not(.on)",
+  "pill chosen": "#modes .kit-pill.on, #modes .kit-seg-btn.on",
+  "pill chosen (sliding)": "#modes .kit-seg-pill",
   "switch main": "#ativo",
 };
 const SETTINGS = {
@@ -44,12 +45,12 @@ const SETTINGS = {
   "big title dim": "h1 > span",
   "panels": ".body section, .side > section",
   "corner button: card config": "#card-config",
-  "pill": ".pills .kit-pill:not(.on)",
-  "pill chosen": ".pills .kit-pill.on",
-  "big number": "input.big-num, .metric input",
-  "big number label": ".metric .label, .metric .kit-stat-label",
-  "big number unit": ".metric .unit",
-  "big number hint": ".metric .sub:not(.hidden)",
+  "pill": ".pills .kit-pill:not(.on), .kit-seg .kit-seg-btn:not(.on)",
+  "pill chosen": ".pills .kit-pill.on, .kit-seg .kit-seg-btn.on",
+  "big number": "input.big-num, .metric input, .stat .stat-input",
+  "big number label": ".metric .label, .metric .kit-stat-label, .stat .kit-stat-label",
+  "big number unit": ".metric .unit, .stat .kit-stat-value small",
+  "big number hint": ".metric .sub:not(.hidden), .stat .sub:not(.hidden)",
   "dock": "footer",
   "dock buttons": "footer button",
   "save": "footer .primary",
@@ -153,7 +154,7 @@ export default async function look(b) {
   }
   await rest(b, settings);
   out.settingsClamp = await dump(settings, SETTINGS);
-  const fixes = await settings.ev(`[...document.querySelectorAll(".metric .sub.fix:not(.hidden)")].map((s) => getComputedStyle(s).color)`);
+  const fixes = await settings.ev(`[...document.querySelectorAll(".metric .sub.fix:not(.hidden), .stat .sub.fix:not(.hidden)")].map((s) => getComputedStyle(s).color)`);
   b.expect("settings pieces found", out.settings0.rail.length === 1 && out.settings0["rail item open"].length === 1 && out.settings1["big number"].length === 3,
     { rail: out.settings0.rail.length, numbers: out.settings1["big number"].length });
   b.expect("the three corrected-value hints show, in red", fixes.length === 3 && fixes.every((c) => c === "rgb(255, 179, 176)"), fixes);

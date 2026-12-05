@@ -40,10 +40,10 @@ body.traybody { background: transparent; }
 #modes .kit-seg-btn > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #modes .kit-seg.many .kit-seg-btn { padding-left: 7px; padding-right: 7px; font-size: 12px; }
 #modes .kit-seg.crowded .kit-seg-btn { padding-left: 6px; padding-right: 6px; font-size: 11.5px; }
-/* As cores de antes: a escolhida é clara com o nome escuro (no kit ela é --surface-3 com o nome
-   claro); o fundo das outras é o --surface-2 do próprio .kit-seg */
-#modes .kit-seg-pill { background: var(--text); transition: transform var(--t-fast) var(--ease-out), width var(--t-fast) var(--ease-out); }
-#modes .kit-seg-btn.on, #modes .kit-seg-btn.on:hover { color: var(--bg); }
+/* As cores de antes (a escolhida clara com o nome escuro, o hover das outras) vêm do base.css,
+   iguais nas configurações; o fundo das outras é o --surface-2 do próprio .kit-seg. Aqui fica só
+   o deslize da pílula de um modo para outro */
+#modes .kit-seg-pill { transition: transform var(--t-fast) var(--ease-out), width var(--t-fast) var(--ease-out); }
 
 /* ---------- A versão: o número grande do kit, o Atualizar sozinho ao lado e o botão no canto ---------- */
 /* position: o .kit-corner-btn e o Atualizar ficam no canto do painel, que o .kit-panel não posiciona */
@@ -53,11 +53,7 @@ body.traybody { background: transparent; }
 .ver-row .side { align-items: flex-end; gap: 1px; padding-bottom: 3px; font-size: 12px; color: var(--muted); text-align: right; white-space: nowrap; }
 .ver-row .side .hint { font-size: 11.5px; color: var(--faint); }
 .ver-row .tog { margin-bottom: 1px; }
-/* O Verificar: o fundo --surface-2 de antes (no kit o botão do canto é transparente), o ícone de 14 */
-.upd .kit-corner-btn { background: var(--surface-2); }
-.upd .kit-corner-btn:not(:disabled):hover { background: var(--surface-3); }
-.upd .kit-corner-btn:disabled:hover { color: var(--muted); }
-.upd .kit-corner-btn svg { width: 14px; height: 14px; }
+/* O Verificar é o .kit-corner-btn com o fundo, o hover e o ícone do base.css (iguais nas configurações) */
 /* O Atualizar (versão nova com o automático desligado) no mesmo canto do Verificar */
 .upd .upd-now { position: absolute; top: 12px; right: 12px; }
 /* A mensagem do momento: versão nova achada, atualizando, procurando */
