@@ -87,6 +87,7 @@ body.paused *, body.paused *::before, body.paused *::after { animation-play-stat
 /* ---------- Marca: logo, nome em Fredoka dourado, StarX Studio embaixo ---------- */
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .logo { flex: none; background: url(logo.svg) center / contain no-repeat; }
+html.dev .logo { background-image: url(logo-dev.svg); }
 .brand .logo { width: 40px; height: 40px; }
 .brand .names { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .wordmark {

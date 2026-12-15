@@ -20,6 +20,7 @@ use tauri::image::Image;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Rect, RunEvent, WebviewWindow, WindowEvent};
 
+const DEV: bool = cfg!(feature = "dev-app");
 const TRAY_ID: &str = "quack-presence";
 const TRAY_WIDTH: f64 = 320.0;
 /** Espaço entre o painel e a barra de tarefas, em pixels físicos */
@@ -31,9 +32,9 @@ const POLL_EVERY: Duration = Duration::from_millis(2000);
 const FIRST_CHECK: Duration = Duration::from_secs(60);
 const CHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 
-const ICON_OK: &[u8] = include_bytes!("../tray/ok.png");
-const ICON_PARADO: &[u8] = include_bytes!("../tray/parado.png");
-const ICON_ERRO: &[u8] = include_bytes!("../tray/erro.png");
+const ICON_OK: &[u8] = if DEV { include_bytes!("../tray-dev/ok.png") } else { include_bytes!("../tray/ok.png") };
+const ICON_PARADO: &[u8] = if DEV { include_bytes!("../tray-dev/parado.png") } else { include_bytes!("../tray/parado.png") };
+const ICON_ERRO: &[u8] = if DEV { include_bytes!("../tray-dev/erro.png") } else { include_bytes!("../tray/erro.png") };
 
 struct Shared {
     dir: PathBuf,
@@ -165,7 +166,10 @@ fn clip_utf16(text: &str, max: usize) -> String {
 
 /** Tudo que as janelas precisam: o estado, o config.json (ou o erro dele) e o início com o Windows */
 fn build_view(dir: &Path) -> Value {
-    let status = read_json(&dir.join("presence.status.json"));
+    let status = if DEV {
+        Some(json!({"at": now_ms(), "t3": true, "discord": true, "app": "Quack Presence Dev",
+            "card": {"tipo": 0, "linha1": "Prévia local", "linha2": "Sem conexão ao Discord"}}))
+    } else { read_json(&dir.join("presence.status.json")) };
     let mut view = status_view(status.as_ref(), now_ms());
     let config_text = fs::read_to_string(dir.join("config.json"));
     let mut config = config_text
@@ -181,7 +185,9 @@ fn build_view(dir: &Path) -> Value {
     }
     view["configOk"] = json!(config.is_some());
     view["config"] = config.unwrap_or(Value::Null);
-    view["iniciarComWindows"] = json!(setup::startup_on());
+    view["dev"] = json!(DEV);
+    if DEV { view["estado"] = json!("Simulação local"); }
+    view["iniciarComWindows"] = json!(!DEV && setup::startup_on());
     // Os projetos do T3 que o presence.mjs leu, para a lista de projetos das configurações
     view["projetos"] = status
         .as_ref()
@@ -245,7 +251,14 @@ fn auto_update_on(view: &Value) -> bool {
 /** Um pedaço do config.json: quem grava é o presence.mjs, trocando só os valores no texto */
 #[tauri::command]
 fn send_config(app: AppHandle, patch: Map<String, Value>) {
-    send(&app, &config_line(patch));
+    if DEV {
+        let shared = app.state::<Shared>();
+        let dir = &shared.dir;
+        let path = dir.join("config.json");
+        let mut current = read_json(&path).unwrap_or_else(|| json!({}));
+        if let Some(obj) = current.as_object_mut() { obj.extend(patch); }
+        if let Ok(bytes) = serde_json::to_vec_pretty(&current) { let _ = fs::write(path, bytes); }
+    } else { send(&app, &config_line(patch)); }
     refresh_soon(app);
 }
 
@@ -268,6 +281,7 @@ fn reconnect(app: AppHandle) {
 /** A chave Run abrindo este exe: o da cópia instalada ou o build do checkout de dev */
 #[tauri::command]
 fn set_startup(enabled: bool) -> Result<bool, String> {
+    if DEV { return Err("O Dev não altera o início do Windows".into()); }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     setup::set_startup(&exe, enabled)
 }
@@ -541,6 +555,7 @@ fn same_view(a: &Value, b: &Value) -> bool {
 }
 
 fn poll_loop(app: AppHandle) {
+    if DEV { refresh(&app); return; }
     loop {
         if let Some(ms) = idle_ms() {
             send(&app, &format!("input {ms}"));
@@ -844,23 +859,34 @@ mod tests {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    if let Some(mode) = setup::mode(&args) {
-        return setup::run(tauri::generate_context!(), mode);
-    }
-    // Sem --dir: o atalho do Iniciar, o fim de uma atualização ou um clique no exe. Abre o
-    // presence.mjs, que abre este exe de novo como a bandeja.
-    if !args.iter().any(|a| a == "--dir") {
-        return setup::launch();
-    }
-    setup::clean_up();
-    let dir = dir_from_args(&args);
-    if setup::is_installed(&dir) {
-        if let Ok(exe) = std::env::current_exe() {
-            setup::migrate_startup(&dir, &exe);
+    let dir = if DEV {
+        let dir = PathBuf::from(std::env::var_os("LOCALAPPDATA").expect("LOCALAPPDATA"))
+            .join("dev.enderex.quackpresence.dev").join("sample");
+        fs::create_dir_all(&dir).expect("pasta do Dev");
+        if !dir.join("config.json").exists() {
+            fs::write(dir.join("config.json"), r#"{"modoAtivo":"normal","projetos":{},"modos":{},"atualizarSozinho":false}"#).expect("config local");
         }
-    }
+        dir
+    } else {
+        if let Some(mode) = setup::mode(&args) {
+            return setup::run(tauri::generate_context!(), mode);
+        }
+        // Sem --dir: o atalho do Iniciar, o fim de uma atualização ou um clique no exe. Abre o
+        // presence.mjs, que abre este exe de novo como a bandeja.
+        if !args.iter().any(|a| a == "--dir") {
+            return setup::launch();
+        }
+        setup::clean_up();
+        let dir = dir_from_args(&args);
+        if setup::is_installed(&dir) {
+            if let Ok(exe) = std::env::current_exe() {
+                setup::migrate_startup(&dir, &exe);
+            }
+        }
+        dir
+    };
     let shared = Shared {
-        installed: setup::is_installed(&dir),
+        installed: !DEV && setup::is_installed(&dir),
         update: Mutex::new(None),
         updating: Mutex::new(false),
         dir: dir.clone(),
@@ -871,8 +897,9 @@ fn main() {
         icon: Mutex::new(""),
         stdout: Mutex::new(std::io::stdout()),
     };
-    tauri::Builder::default()
-        .plugin(tauri_plugin_updater::Builder::new().build())
+    let mut builder = tauri::Builder::default();
+    if !DEV { builder = builder.plugin(tauri_plugin_updater::Builder::new().build()); }
+    builder
         .manage(shared)
         .invoke_handler(tauri::generate_handler![get_view, send_config, reconnect, set_startup, update_now, check_update_now, open_file, show_settings, hide_window, tray_fit, quit, bench_toggle_panel])
         .setup(move |app| {
@@ -880,7 +907,7 @@ fn main() {
             // de tarefas, e um jogo em tela cheia o cobre. Sair fica no painel.
             TrayIconBuilder::with_id(TRAY_ID)
                 .icon(Image::from_bytes(ICON_PARADO)?)
-                .tooltip("Quack Presence")
+                .tooltip(if DEV { "Quack Presence Dev" } else { "Quack Presence" })
                 .on_tray_icon_event(|tray, event| {
                     let app = tray.app_handle();
                     if let TrayIconEvent::DoubleClick { button: MouseButton::Left, .. } = event {
@@ -900,17 +927,19 @@ fn main() {
 
             let handle = app.handle().clone();
             thread::spawn(move || poll_loop(handle));
-            let handle = app.handle().clone();
-            thread::spawn(move || parent_watch(handle));
-            let handle = app.handle().clone();
-            thread::spawn(move || update_loop(handle));
+            if !DEV {
+                let handle = app.handle().clone();
+                thread::spawn(move || parent_watch(handle));
+                let handle = app.handle().clone();
+                thread::spawn(move || update_loop(handle));
+            }
             // O painel nasce agora, pelo código, para usar a pasta do WebView2 de build_window
             build_window(app.handle(), "tray")?;
             // As janelas nascem escondidas (tauri.conf.json), mas o WebView2 delas nasce visível
             for window in app.webview_windows().values() {
                 hide(window);
             }
-            if args.iter().any(|a| a == "--settings") {
+            if DEV || args.iter().any(|a| a == "--settings") {
                 show_settings_window(app.handle());
             }
             Ok(())

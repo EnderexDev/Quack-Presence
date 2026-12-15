@@ -132,5 +132,6 @@ export async function start(onView) {
     onView(event.payload ?? {});
   });
   const first = await invoke("get_view");
+  document.documentElement.classList.toggle("dev", !!first?.dev);
   if (!evented) onView(first ?? {});
 }

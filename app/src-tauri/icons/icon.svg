@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+<linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="26" y1="101" x2="77" y2="9">
+<stop offset="0" stop-color="#2814b3"/>
+<stop offset=".38" stop-color="#4440f9"/>
+<stop offset=".68" stop-color="#737aff"/>
+<stop offset="1" stop-color="#babaff"/>
+</linearGradient>
+<linearGradient id="pulse" gradientUnits="userSpaceOnUse" x1="23" y1="64" x2="71" y2="116">
+<stop offset="0" stop-color="#3125aa"/>
+<stop offset=".45" stop-color="#3321d6"/>
+<stop offset="1" stop-color="#7672ff"/>
+</linearGradient>
+<linearGradient id="gem" gradientUnits="userSpaceOnUse" x1="91" y1="80" x2="110" y2="117">
+<stop offset="0" stop-color="#ffffa7"/>
+<stop offset=".42" stop-color="#ffda0a"/>
+<stop offset=".8" stop-color="#ff9801"/>
+<stop offset="1" stop-color="#ff6500"/>
+</linearGradient>
+<linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="13" y1="57" x2="112" y2="39">
+<stop offset="0" stop-color="#ff8100"/>
+<stop offset=".23" stop-color="#ffc600"/>
+<stop offset=".49" stop-color="#fff989"/>
+<stop offset=".68" stop-color="#ffdc12"/>
+<stop offset=".92" stop-color="#ff8c03"/>
+<stop offset="1" stop-color="#ff6d00"/>
+</linearGradient>
+</defs>
+<path fill="url(#blue)" d="M116 70A33 33 0 0 0 70 116A54 54 0 1 1 116 70Z" opacity="1"/>
+<path fill="url(#pulse)" d="M9 61C28 92 64 57 99 65A34 34 0 0 0 70 116C37 121 8 96 9 61Z" opacity="1"/>
+<path fill="url(#gold)" d="M9 60C21 79 42 60 59 47C85 27 105 27 114 47Q117 57 116 70C94 46 62 100 29 89Q10 83 9 60Z" opacity="1"/>
+<circle cx="99" cy="99" r="21" fill="url(#gem)" opacity="1"/>
+</svg>

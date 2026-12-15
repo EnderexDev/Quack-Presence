@@ -1,0 +1,13 @@
+{
+  "productName": "Quack Presence Dev",
+  "mainBinaryName": "Quack Presence Dev",
+  "identifier": "dev.enderex.quackpresence.dev",
+  "bundle": {
+    "active": false,
+    "createUpdaterArtifacts": false,
+    "resources": null,
+    "icon": ["icons-dev/32x32.png", "icons-dev/128x128.png", "icons-dev/128x128@2x.png", "icons-dev/icon.ico"],
+    "windows": { "nsis": null }
+  },
+  "plugins": { "updater": null }
+}

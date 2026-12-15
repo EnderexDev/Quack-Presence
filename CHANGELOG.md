@@ -7,6 +7,10 @@ line under [Unreleased], and `npm run release` turns that section into the versi
 
 ## [Unreleased]
 
+### Changed
+
+- The tray and settings use a blue and gold status icon. Quack Presence Dev shows sample activity in a separate profile.
+
 ## [1.3.1] - 2026-12-05
 
 ### Changed
