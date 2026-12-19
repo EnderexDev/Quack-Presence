@@ -31,7 +31,7 @@ body.traybody { background: transparent; }
 #card .note { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
 #modes { display: flex; flex-direction: column; gap: 8px; }
 
-/* Os modos no controle segmentado do kit (.kit-seg), numa linha só. A pílula clara (.kit-seg-pill)
+/* Os modos no controle segmentado do kit (.kit-seg), numa linha só. A pílula índigo (.kit-seg-pill)
    fica embaixo do modo escolhido; tray.js põe ela no lugar. Cada modo divide a fila por igual, mas
    nunca fica menor que o próprio nome. Com quatro (.many) a letra e a folga diminuem; com cinco ou
    mais (.crowded) diminuem mais. Se mesmo assim não cabem, fitPills (tray.js) põe um teto que corta
@@ -40,7 +40,7 @@ body.traybody { background: transparent; }
 #modes .kit-seg-btn > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #modes .kit-seg.many .kit-seg-btn { padding-left: 7px; padding-right: 7px; font-size: 12px; }
 #modes .kit-seg.crowded .kit-seg-btn { padding-left: 6px; padding-right: 6px; font-size: 11.5px; }
-/* As cores de antes (a escolhida clara com o nome escuro, o hover das outras) vêm do base.css,
+/* As cores (a escolhida em índigo sutil com o nome índigo claro, o hover das outras) vêm do base.css,
    iguais nas configurações; o fundo das outras é o --surface-2 do próprio .kit-seg. Aqui fica só
    o deslize da pílula de um modo para outro */
 #modes .kit-seg-pill { transition: transform var(--t-fast) var(--ease-out), width var(--t-fast) var(--ease-out); }

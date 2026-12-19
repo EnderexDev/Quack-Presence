@@ -164,7 +164,7 @@ function preview() {
 }
 
 /**
- * Uma fila de pílulas: a escolhida é clara, nunca amarela. Com poucas opções fixas é o .kit-seg do
+ * Uma fila de pílulas: a escolhida em índigo sutil (base.css). Com poucas opções fixas é o .kit-seg do
  * kit (sem a pílula que desliza: cada clique redesenha a tela); com filters, as .kit-pill soltas do
  * kit, que quebram em outra linha (os modos do card vêm do config.json e podem ser muitos)
  */
@@ -245,7 +245,8 @@ function pill() {
 /** A faixa de cima: arrasta a janela por qualquer ponto que não seja um botão */
 function strip(where) {
   return h("header", { class: "strip", "data-tauri-drag-region": "deep" },
-    h("span", { class: "crumb grow" }, "Quack Presence", h("span", { class: "slash" }, " / "), h("b", {}, where)),
+    // O Dev diz o nome dele no caminho, além do selo </> na logo do trilho
+    h("span", { class: "crumb grow" }, view.dev ? "Quack Presence Dev" : "Quack Presence", h("span", { class: "slash" }, " / "), h("b", {}, where)),
     view.configOk && pill(),
     controls);
 }

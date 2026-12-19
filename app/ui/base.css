@@ -21,9 +21,19 @@
   --line: rgba(255, 255, 255, 0.08);
   --text: #f6f4ee;
   --muted: #9a978f;
-  --accent: #ffd84d;
-  --accent-2: #ffb800;
-  --on-accent: #1a1400;
+  /* O destaque índigo (direção Astra 6.3, 19/12/26): seleção, foco, interruptor ligado e a ação
+     de aplicar. O dourado fica só na marca (logo e nome). Só existe o tema escuro: o #4741CC com
+     texto branco da paleta é do tema claro, que este app não tem. #17181c sobre #9698ff dá 7:1 */
+  --accent: #9698ff;
+  /* O hover clareia e o pressionado escurece (5,5:1 com o texto escuro) */
+  --accent-2: #aeafff;
+  --accent-3: #8285f2;
+  --on-accent: #17181c;
+  /* A escolha numa fila (pílula, segmentado, trilho): fundo sutil, filete e letra índigo claro
+     (9:1 sobre o painel) */
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 60%, transparent);
+  --accent-text: #c9caff;
   --green: #29d39a;
   --danger: #ff6b6b;
   /* O vermelho claro de um texto de erro (o aviso, o selo e o valor corrigido nas configurações) */
@@ -71,8 +81,8 @@ html, body { margin: 0; height: 100%; }
 body { background: var(--bg); overflow: hidden; }
 button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
 button:disabled { cursor: default; opacity: 0.4; }
-:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-::selection { background: var(--surface-3); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 ::-webkit-scrollbar { width: 12px; }
 ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border: 3px solid transparent; background-clip: padding-box; border-radius: 8px; }
 ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.3); }
@@ -129,13 +139,11 @@ html.dev .logo { background-image: url(logo-dev.svg); }
 .btn:not(:disabled):hover { background: var(--surface-3); }
 .btn:not(:disabled):active { transform: scale(0.97); }
 .btn.small { height: 28px; padding: 0 12px; font-size: 12.5px; }
-/* A ação forte sem amarelo: branco, como o interruptor ligado do Quackify */
-.btn.strong { background: var(--text); color: var(--bg); border-color: transparent; }
-.btn.strong:not(:disabled):hover { background: #ffffff; }
-/* A ação principal da tela, a única em amarelo (com a logo) */
+/* A ação de aplicar da tela (Salvar, Instalar, Atualizar), em índigo */
 .btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .btn.primary:not(:disabled):hover { background: var(--accent-2); }
-/* Desligada fica neutra: o amarelo apagado pela opacidade parecia sujo */
+.btn.primary:not(:disabled):active { background: var(--accent-3); }
+/* Desligada fica neutra: a cor apagada pela opacidade parecia suja */
 .btn.primary:disabled { background: var(--surface-2); color: var(--muted); opacity: 1; }
 .btn svg, .icon-btn svg { width: 16px; height: 16px; flex: none; }
 /* Botão redondo só de ícone (round-btn do Quackify, topbar.css) */
@@ -147,11 +155,10 @@ html.dev .logo { background-image: url(logo-dev.svg); }
 .icon-btn.danger:not(:disabled):hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 
 /* ---------- Interruptor (toggle do Quackify, views/settings.css) ---------- */
-/* Ligado é branco; .main é o estado principal da tela, em amarelo. .off desliga. */
-.tog { position: relative; flex: none; width: 42px; height: 24px; border-radius: 12px; background: var(--text); transition: background var(--t-fast); }
-.tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg); transform: translateX(18px); transition: transform var(--t-fast) var(--ease-out), background var(--t-fast); }
-.tog.main { background: var(--accent); }
-.tog.main::after { background: var(--on-accent); }
+/* Ligado é índigo, um controle ativo; .main (o card na bandeja) é o mesmo. .off desliga. */
+.tog { position: relative; flex: none; width: 42px; height: 24px; border-radius: 12px; background: var(--accent); transition: background var(--t-fast); }
+.tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--on-accent); transform: translateX(18px); transition: transform var(--t-fast) var(--ease-out), background var(--t-fast); }
+.tog:not(.off):hover { background: var(--accent-2); }
 .tog.off { background: var(--surface-3); }
 .tog.off::after { transform: none; background: #ffffff; }
 
@@ -163,7 +170,7 @@ html.dev .logo { background-image: url(logo-dev.svg); }
 .presence b { font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .presence .ln { font-size: 12.5px; color: #c9c6be; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Só na prévia das configurações: o tempo do card e os {campos} do texto do modo, marcados como
-   peças (neutros: o amarelo é da logo e do Salvar); um campo desligado em "mostrar" sai riscado.
+   peças (neutros: a cor fica nos controles); um campo desligado em "mostrar" sai riscado.
    A margem de 2 em cima e embaixo separa as fileiras de peças quando a linha quebra (4 entre uma
    borda e a outra), e a de 3 do lado afasta a peça do "·" */
 .presence .ln.time { color: var(--green); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -202,23 +209,30 @@ html.dev .logo { background-image: url(logo-dev.svg); }
   --kit-blur: none;
   --kit-card-blur: none;
 }
-/* O anel de foco e o reset dos botões do kit (box-sizing, padding, letra, cursor) vêm do kit.css */
+/* O reset dos botões do kit (box-sizing, padding, letra, cursor) vem do kit.css; o anel de foco
+   dele (a cor do texto) vira o índigo, como o resto da página */
+.kit-rail-item:focus-visible, .kit-corner-btn:focus-visible, .kit-seg-btn:focus-visible,
+.kit-icon-btn:focus-visible, .kit-pill:focus-visible { outline-color: var(--accent); }
 .kit-icon-btn { flex: none; }
 .kit-icon-btn svg { width: 14px; height: 14px; flex: none; }
 .kit-icon-btn:disabled:hover { color: var(--muted); background: var(--surface-2); }
 /* Os botões da janela: ícones de 12 com traço fino, como no WindowControls do Quackify */
 .window-controls .kit-icon-btn svg { width: 12px; height: 12px; }
-/* A pílula do kit num <button>: o nome nunca quebra, e a não escolhida acende no hover */
-.kit-pill { white-space: nowrap; transition: background var(--t-fast), color var(--t-fast); }
+/* A pílula do kit num <button>: o nome nunca quebra, e a não escolhida acende no hover. A
+   escolhida tem o fundo índigo sutil, o filete índigo e a letra índigo clara (o kit pinta branca) */
+.kit-pill { white-space: nowrap; transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast); }
 .kit-pill:not(.on):not(:disabled):hover { color: var(--text); background: var(--surface-3); }
-/* O controle segmentado (.kit-seg), igual nas configurações e na bandeja: a escolhida é clara com a
-   letra escura, como a .kit-pill.on (o kit pinta com --surface-3 e a letra clara), seja o próprio
-   botão (sem a pílula que desliza) ou a .kit-seg-pill embaixo dele; a não escolhida acende no
-   hover como a .kit-pill (o kit só troca a letra) */
-.kit-seg:not(:has(.kit-seg-pill)) .kit-seg-btn.on, .kit-seg-pill { background: var(--text); }
-.kit-seg-btn.on, .kit-seg-btn.on:hover { color: var(--bg); }
+.kit-pill.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+/* O controle segmentado (.kit-seg), igual nas configurações e na bandeja: a escolhida como a
+   .kit-pill.on, seja o próprio botão (sem a pílula que desliza) ou a .kit-seg-pill embaixo dele; a
+   não escolhida acende no hover como a .kit-pill (o kit só troca a letra) */
+.kit-seg:not(:has(.kit-seg-pill)) .kit-seg-btn.on, .kit-seg-pill { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.kit-seg-btn.on, .kit-seg-btn.on:hover { color: var(--accent-text); }
 .kit-seg-btn { transition: color var(--t-fast), background var(--t-fast); }
 .kit-seg-btn:not(.on):hover { background: var(--surface-3); }
+/* A aba aberta no trilho, do mesmo jeito (o kit pinta um quadrado branco) */
+.kit-rail-item.on { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.kit-rail-item.on:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--accent-text); }
 
 /* O botão do canto de um painel (.kit-corner-btn), igual nas configurações e na bandeja: o fundo
    --surface-2 e o hover --surface-3 de antes (o do kit é transparente, e --surface-2 no hover);
@@ -237,7 +251,7 @@ html.dev .logo { background-image: url(logo-dev.svg); }
 .panel-head > .label { flex: 1; min-width: 0; }
 
 /* ---------- Pílulas de escolha ---------- */
-/* Uma fila de .kit-pill; a escolhida (.on) é clara, nunca amarela. Com pílulas demais para uma
+/* Uma fila de .kit-pill; a escolhida (.on) em índigo sutil (acima). Com pílulas demais para uma
    linha, elas quebram em outra em vez de cortar o nome. .caps põe a primeira letra em maiúscula
    (os nomes dos modos vêm em minúsculas do config.json) */
 .pills { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }

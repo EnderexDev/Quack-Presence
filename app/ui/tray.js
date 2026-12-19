@@ -69,7 +69,7 @@ function render() {
  * (reticências, com o nome inteiro no title) e os curtos ficam inteiros: o teto de largura é o
  * maior C em que a soma de min(largura do nome, C) cabe na fila. Os botões do .kit-seg crescem
  * para dividir a fila, então a largura do nome é a do texto mais a folga do botão, não a do botão.
- * Depois a pílula clara vai para baixo do modo escolhido.
+ * Depois a pílula índigo vai para baixo do modo escolhido.
  */
 function fitPills() {
   const row = document.querySelector("#modes .kit-seg");

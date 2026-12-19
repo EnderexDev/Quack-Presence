@@ -78,11 +78,11 @@ export default async function controls(b) {
   await settings.shot("4-controls-close-hover");
   setWin.print("4-controls-close-hover.window");
 
-  // The focus ring stays --text, not the kit's --accent: a Tab first, so the focus that follows
+  // The focus ring is the app's indigo --accent (Astra 6.3, 19/12/26): a Tab first, so the focus that follows
   // counts as keyboard focus (:focus-visible), on the maximise variant's close (never clicked)
   await settings.key("Tab");
   const ring = await settings.ev(`(() => { const e = document.querySelector("#bench-wc-max .close"); e.focus(); const s = getComputedStyle(e); const r = { visible: e.matches(":focus-visible"), color: s.outlineColor, style: s.outlineStyle }; e.blur(); return r; })()`);
-  b.expect("focus ring of a window button is --text, not yellow", ring.visible && ring.style === "solid" && ring.color === "rgb(246, 244, 238)", ring);
+  b.expect("focus ring of a window button is the indigo --accent", ring.visible && ring.style === "solid" && ring.color === "rgb(150, 152, 255)", ring);
 
   // The shared pieces the screens use, drawn once over the page: the kit's panel with base.css's
   // sections and a corner button, pills on <button>s (the chosen one light), the kit's big number,
@@ -107,7 +107,7 @@ export default async function controls(b) {
       panelBg: s(".kit-panel", "background-color"), panelRadius: s(".kit-panel", "border-radius"), panelShadow: s(".kit-panel", "box-shadow"), panelBlur: s(".kit-panel", "backdrop-filter"),
       cornerBg: s(".kit-corner-btn", "background-color"),
       secLine: s(".panel-sec + .panel-sec", "border-top-width"),
-      pillBg: s(".kit-pill", "background-color"), pillOnBg: s(".kit-pill.on", "background-color"), pillOnColor: s(".kit-pill.on", "color"), pillCase: s(".kit-pill", "text-transform"),
+      pillBg: s(".kit-pill", "background-color"), pillOnBg: s(".kit-pill.on", "background-color"), pillOnColor: s(".kit-pill.on", "color"), pillCase: s(".kit-pill", "text-transform"), soft: (() => { const d = document.createElement("i"); d.style.background = "var(--accent-soft)"; document.body.append(d); const v = getComputedStyle(d).backgroundColor; d.remove(); return v; })(),
       numSize: s(".kit-stat-value", "font-size"), numWeight: s(".kit-stat-value", "font-weight"), numFont: s(".kit-stat-value", "font-family"),
       footRadius: s(".foot", "border-radius"), footDisplay: s(".foot", "display"), stateHeight: s(".state-pill", "height"),
     };
@@ -116,7 +116,7 @@ export default async function controls(b) {
   b.expect("panel: --panel, the kit's panel radius and shadow, no blur, corner button on --surface-2", pieces.panelBg === "rgb(19, 19, 24)" && pieces.panelRadius === "20px" && pieces.panelShadow.includes("30px") && pieces.panelBlur === "none" && pieces.cornerBg === "rgba(255, 255, 255, 0.08)", pieces);
   // 1px reads 0.8px at 125%: Chromium snaps a border to whole device pixels
   b.expect("panel sections split by a hairline", parseFloat(pieces.secLine) > 0 && parseFloat(pieces.secLine) <= 1, pieces.secLine);
-  b.expect("pills on buttons keep the kit's surface; the chosen one is light, never yellow", pieces.pillBg === "rgba(255, 255, 255, 0.08)" && pieces.pillOnBg === "rgb(246, 244, 238)" && pieces.pillOnColor === "rgb(10, 10, 12)" && pieces.pillCase === "capitalize", pieces);
+  b.expect("pills on buttons keep the kit's surface; the chosen one is the soft indigo with the light indigo name", pieces.pillBg === "rgba(255, 255, 255, 0.08)" && pieces.pillOnBg === pieces.soft && pieces.pillOnColor === "rgb(201, 202, 255)" && pieces.pillCase === "capitalize", pieces);
   b.expect("big number thin and big (the kit's 44)", pieces.numSize === "44px" && pieces.numWeight === "300" && /Segoe UI/.test(pieces.numFont), pieces);
   b.expect("footer is a loose panel in a row, state pill 28 px", pieces.footRadius === "20px" && pieces.footDisplay === "flex" && pieces.stateHeight === "28px", pieces);
   await settings.shot("5-base-pieces");

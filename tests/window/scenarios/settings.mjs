@@ -232,7 +232,8 @@ export async function settingsPart(b, app, facts) {
   const onNow = await settings.ev(`[...document.querySelectorAll(".modes .kit-pill.on")].map((p) => p.dataset.value)`);
   b.expect(`mode pill: ${wasOn} to ${pick}, the only one lit, and the preview changed`, JSON.stringify(onNow) === JSON.stringify([pick]) && before !== after, { modes, onNow, before, after });
   const pillOn = await settings.style(`.modes .kit-pill.on`, ["background-color", "color"]);
-  b.expect("the chosen pill is light, not yellow", pillOn["background-color"] === "rgb(246, 244, 238)", pillOn);
+  const soft = await settings.ev(`(() => { const d = document.createElement("i"); d.style.background = "var(--accent-soft)"; document.body.append(d); const v = getComputedStyle(d).backgroundColor; d.remove(); return v; })()`);
+  b.expect("the chosen pill is the soft indigo with the light indigo name", pillOn["background-color"] === soft && pillOn.color === "rgb(201, 202, 255)", { pillOn, soft });
   await settings.click(`.types .kit-seg-btn[data-value="ouvindo"]`);
   b.expect("type pill Ouvindo: the preview says Ouvindo", (await settings.text("#preview .kind")) === "Ouvindo" && (await settings.exists(`.types .kit-seg-btn.on[data-value="ouvindo"]`)));
   const timerBefore = await settings.exists("#preview .time");

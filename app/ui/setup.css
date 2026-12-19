@@ -76,7 +76,7 @@ body.setupbody { background: var(--bg); }
 .setup-row { min-height: 50px; padding: 8px 14px; }
 .setup-row + .setup-row { border-top: 1px solid var(--line); }
 
-/* ---------- A ação: amarela, na largura do próprio texto ---------- */
+/* ---------- A ação: índigo (base.css .btn.primary), na largura do próprio texto ---------- */
 /* Sem o Node ou carregando, o Instalar fica desligado e neutro (base.css .btn.primary:disabled) */
 .setup-actions { flex: none; display: flex; justify-content: center; gap: 10px; min-height: 40px; }
 .setup-main { height: 40px; min-width: 148px; padding: 0 24px; font-size: 13.5px; }

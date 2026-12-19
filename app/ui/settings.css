@@ -3,8 +3,9 @@
   "Estilo novo: painéis soltos e barra de título própria", opção A do mockup): janela larga sem a
   moldura do Windows, o trilho de ícones num painel à esquerda, a faixa de cima que arrasta a
   janela, o título grande com parte apagada, a prévia do card num painel fixo à esquerda, as
-  opções da aba em painéis à direita e o rodapé solto. Amarelo só na logo e no Salvar (e no
-  Abrir config.json da tela de erro, que é a ação dela).
+  opções da aba em painéis à direita e o rodapé solto. O índigo do base.css fica na aba aberta,
+  nas escolhas, nos interruptores ligados, no foco e no Salvar (e no Abrir config.json da tela de
+  erro, que é a ação dela); o dourado só na logo.
   As peças são as do kit (05/12/26: .kit-panel, .kit-rail, .kit-title, .kit-stat, .kit-corner-btn,
   .kit-seg), com as medidas dele. Aqui fica só o que o kit não dá: a grade da janela e as cores de
   hoje onde o padrão do kit é outro (cada troca diz qual era a do kit).
@@ -87,7 +88,7 @@ label.field { cursor: pointer; }
   transition: border-color var(--t-fast);
 }
 .stat-input:hover, .stat-input:focus { border-bottom-color: var(--muted); outline: none; }
-.stat-input:focus-visible { border-bottom: 1px solid var(--text); }
+.stat-input:focus-visible { border-bottom: 1px solid var(--accent); }
 .stat-input::-webkit-inner-spin-button, .stat-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .stat .sub { font-size: 12px; line-height: 1.35; color: var(--muted); }
 .stat .sub.fix { color: var(--danger-text); }

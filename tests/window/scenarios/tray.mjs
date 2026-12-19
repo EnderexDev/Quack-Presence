@@ -160,7 +160,8 @@ async function statesPart(b, app, tray) {
   const onStyle = await tray.style("#modes .kit-seg-btn.on", ["color"]);
   const offStyle = await tray.style("#modes .kit-seg-btn:not(.on)", ["color", "background-color"]);
   const segStyle = await tray.style("#modes .kit-seg", ["background-color"]);
-  b.expect("ok: the chosen pill is light with a dark name, not yellow", pillStyle?.["background-color"] === "rgb(246, 244, 238)" && onStyle?.color === "rgb(10, 10, 12)", JSON.stringify({ pillStyle, onStyle }));
+  const soft = await tray.ev(`(() => { const d = document.createElement("i"); d.style.background = "var(--accent-soft)"; document.body.append(d); const v = getComputedStyle(d).backgroundColor; d.remove(); return v; })()`);
+  b.expect("ok: the chosen pill is the soft indigo with the light indigo name", pillStyle?.["background-color"] === soft && onStyle?.color === "rgb(201, 202, 255)", JSON.stringify({ pillStyle, onStyle, soft }));
   b.expect("ok: the other modes keep the muted name on --surface-2", offStyle?.color === "rgb(154, 151, 143)" && offStyle?.["background-color"] === "rgba(0, 0, 0, 0)" && segStyle?.["background-color"] === "rgba(255, 255, 255, 0.08)", JSON.stringify({ offStyle, segStyle }));
   b.expect("ok: the light pill sits under the chosen mode", l.pillOff !== null && l.pillOff <= 0.5, l.pillOff);
   const label = await tray.style("#upd .kit-stat-label", ["color", "font-size"]);
@@ -194,7 +195,7 @@ async function statesPart(b, app, tray) {
   app.status = {};
   await waitText("back to ok", "#estado", "Card no Discord");
 
-  // ---- stopped by the yellow switch (the real click, the config line, the feed's pausado) ----
+  // ---- stopped by the main switch (the real click, the config line, the feed's pausado) ----
   await tray.click("#ativo");
   b.expect("stopped: the switch turns the card off", await waitText("stopped state", "#estado", "Desligado, sem card no Discord"));
   b.expect("stopped: switch reads off", (await tray.ev(`document.getElementById("ativo").getAttribute("aria-checked")`)) === "false");
@@ -275,7 +276,7 @@ async function statesPart(b, app, tray) {
     b.expect("new version, auto off: Atualizar in the corner", await b.waitUntil("updnow", () => visible(tray, "#updnow"), 5000).then(() => true, () => false));
     b.expect("new version, auto off: switch off", (await tray.ev(`document.getElementById("updauto").getAttribute("aria-checked")`)) === "false");
     const upd = await tray.style("#updnow", ["background-color"]);
-    b.expect("Atualizar is white, not yellow", upd?.["background-color"] === "rgb(246, 244, 238)", JSON.stringify(upd));
+    b.expect("Atualizar is the indigo apply action", upd?.["background-color"] === "rgb(150, 152, 255)", JSON.stringify(upd));
     await capture("update-button");
 
     await inject({ instalado: true, atualizacao: "9.9.9", atualizando: true });
