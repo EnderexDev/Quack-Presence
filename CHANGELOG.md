@@ -9,7 +9,7 @@ line under [Unreleased], and `npm run release` turns that section into the versi
 
 ### Changed
 
-- Indigo replaces yellow as the accent of the three windows: Salvar, Instalar and Atualizar, the tray's main switch when it is on, the open tab, the chosen pill and the keyboard focus ring. The chosen pill and tab now have a soft indigo background with an indigo outline instead of a white one. Gold stays in the logo and the app name; the status dot keeps its green and red.
+- The settings window uses a ribbon header with Card, Projects and Settings tabs, a live status and a button to pause or resume sharing right away. The activity preview sits beside the controls. The tray and installer share its indigo ribbon and local DM Sans font.
 - The settings window of Quack Presence Dev says "Quack Presence Dev" at the top.
 
 ## [1.3.2] - 2026-12-15

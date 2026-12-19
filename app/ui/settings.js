@@ -1,8 +1,5 @@
 // A janela de configurações: o que a do tray.ps1 tinha, com a prévia do card ao vivo. Salvar manda
 // um pedaço do config.json ao presence.mjs, que troca só esses valores no texto do arquivo.
-// O visual é o estilo novo (kit.css, base.css, settings.css): janela larga sem a moldura do
-// Windows, trilho de ícones com as três abas (Card, Comportamento e Projetos), a faixa de cima
-// com os botões da janela e a prévia do card sempre à vista.
 import { call, dotFor, h, hideWindow, listen, start, toast, windowControls } from "./common.js";
 
 // Padrões iguais aos do presence.mjs: projeto, atividade e timer ligados; o resto desligado.
@@ -18,16 +15,14 @@ const TIPOS = ["auto", "jogando", "assistindo", "ouvindo", "competindo"];
 const NOME_TIPO = { auto: "Jogando", jogando: "Jogando", assistindo: "Assistindo", ouvindo: "Ouvindo", competindo: "Competindo" };
 const PROJETO = [["mostrar", "Mostrar"], ["privado", "Privado"], ["esconder", "Esconder"]];
 const PILL = { ok: ["live", "No Discord"], parado: ["", "Sem card"], erro: ["bad", "Fora"] };
-const ABAS = ["Card", "Comportamento", "Projetos"];
-/** O título grande de cada aba: a primeira palavra acesa, o resto apagado */
-const TITULOS = [["Card", "no Discord"], ["Comportamento", "do programa"], ["Projetos", "no card"]];
-const ICONE_ABA = ["card", "relogio", "pasta"];
+const ABAS = ["Card", "Ajustes", "Projetos"];
+const ORDEM = [0, 2, 1];
 
 /** Ícones de traço, como os do rodapé da bandeja (tray.html) */
 const ICONES = {
-  card: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h3M6 16c.6-1.2 1.7-2 3-2s2.4.8 3 2"/>',
-  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  sinal: '<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4 0a6 6 0 0 0 0-8.4M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/>',
+  pausa: '<path d="M8 5v14m8-14v14" stroke-width="4"/>',
+  iniciar: '<path d="M6 4v16l13-8z" fill="currentColor"/>',
   config: '<path d="M8 4H7a2 2 0 0 0-2 2v3.5A2.5 2.5 0 0 1 2.5 12 2.5 2.5 0 0 1 5 14.5V18a2 2 0 0 0 2 2h1"/><path d="M16 4h1a2 2 0 0 1 2 2v3.5a2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0-2.5 2.5V18a2 2 0 0 1-2 2h-1"/>',
   log: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
   abrir: '<path d="M7 17 17 7M9 7h8v8"/>',
@@ -160,7 +155,7 @@ function preview() {
       h("b", {}, view.app || "StarX Studio"),
       modo.linha1 && h("span", { class: "ln" }, template(modo.linha1)),
       modo.linha2 && h("span", { class: "ln" }, template(modo.linha2)),
-      draft.mostrar.timer && h("span", { class: "ln time" }, "00:42 decorrido")));
+      draft.mostrar.timer && h("span", { class: "ln time" }, "Tempo de atividade")));
 }
 
 /**
@@ -186,11 +181,6 @@ function field(label, hint, control, extra = "", tip = null) {
   return h("div", { class: `row field ${extra}` },
     h("div", { class: "grow" }, h("span", { class: "title", title: tip }, label), hint && h("span", { class: "sub" }, hint)),
     control);
-}
-
-/** O rótulo de um painel, com uma nota embaixo quando há */
-function head(label, note) {
-  return h("div", { class: "panel-sec sec-head" }, h("span", { class: "label" }, label), note && h("p", { class: "note" }, note));
 }
 
 /** A largura do número grande (a letra do .kit-stat-value, 44 e fina) segue os dígitos, para a unidade ficar colada nele */
@@ -243,57 +233,73 @@ function pill() {
 }
 
 /** A faixa de cima: arrasta a janela por qualquer ponto que não seja um botão */
-function strip(where) {
+function strip() {
+  const name = view.dev ? "Quack Presence Dev" : "Quack Presence";
   return h("header", { class: "strip", "data-tauri-drag-region": "deep" },
-    // O Dev diz o nome dele no caminho, além do selo </> na logo do trilho
-    h("span", { class: "crumb grow" }, view.dev ? "Quack Presence Dev" : "Quack Presence", h("span", { class: "slash" }, " / "), h("b", {}, where)),
-    view.configOk && pill(),
-    controls);
-}
-
-const openConfig = () => call("open_file", { which: "config" }).catch(() => {});
-
-function rail() {
-  return h("nav", { class: "kit-panel kit-rail" },
-    h("span", { class: "logo", "aria-hidden": "true" }),
-    h("div", { class: "tabs", role: "tablist", "aria-orientation": "vertical" }, ABAS.map((name, i) =>
+    h("span", { class: "brand" }, h("span", { class: "logo" }), name),
+    view.configOk ? h("nav", { class: "fita-tabs" }, ORDEM.map(i =>
       h("button", {
-        type: "button", class: i === tab ? "kit-rail-item on" : "kit-rail-item", role: "tab", "aria-selected": String(i === tab), "aria-label": name, title: name, "data-tab": i,
+        type: "button", "data-tab": i, "aria-pressed": String(tab === i),
         onclick: () => {
           if (tab === i) return;
           tab = i;
           render();
           document.querySelector(".scroll")?.scrollTo(0, 0);
+          document.querySelector(`[data-tab="${i}"]`)?.focus({ preventScroll: true });
         },
-      }, icon(ICONE_ABA[i])))),
-    h("span", { class: "kit-rail-fill" }),
-    h("button", { type: "button", class: "kit-rail-item", id: "rail-config", title: "Abrir o config.json", "aria-label": "Abrir o config.json", onclick: openConfig }, icon("config")),
-    h("button", { type: "button", class: "kit-rail-item", id: "rail-log", title: "Abrir o log", "aria-label": "Abrir o log", onclick: () => call("open_file", { which: "log" }).catch(() => {}) }, icon("log")));
+      }, ABAS[i]))) : h("span"),
+    controls);
 }
 
-/** A prévia do card e o modo, à esquerda em todas as abas */
+const openConfig = () => call("open_file", { which: "config" }).catch(() => {});
+
+function headline() {
+  const active = view.config?.ativo !== false;
+  const live = active && view.nivel === "ok";
+  const title = !active ? "Atividade pausada" : view.dev ? "Prévia local" : live ? "Atividade visível" : "Sem atividade";
+  const note = !active ? "O card está desligado" : view.dev ? "Sem conexão ao Discord" : live ? "Compartilhando o que tu faz" : view.estado;
+  return h("div", { id: "headline", "data-tauri-drag-region": "deep" },
+    h("div", {},
+      h("div", { class: "fita-label" }, icon("sinal"), "Discord"),
+      h("h1", { class: "fita-title" }, title),
+      h("span", { class: "subtitle" }, note)),
+    h("button", {
+      type: "button", class: "btn share",
+      onclick: async event => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+          await call("send_config", { patch: { ativo: !active } });
+        } catch {
+          button.disabled = false;
+        }
+      },
+    }, icon(active ? "pausa" : "iniciar"), active ? "Pausar" : "Retomar"));
+}
+
 function cardPanel(modos) {
   return h("section", { class: "kit-panel card-panel" },
-    h("div", { class: "panel-head" },
-      h("span", { class: "label" }, "Como aparece"),
-      h("button", { type: "button", class: "kit-corner-btn", id: "card-config", title: "Abrir o config.json", "aria-label": "Abrir o config.json", onclick: openConfig }, icon("abrir"))),
+    h("div", { class: "panel-head" }, h("strong", {}, "Prévia"), pill()),
     preview(),
-    h("span", { class: "grow" }),
-    modos.length > 0 && h("div", { class: "pick" },
-      h("span", { class: "label" }, "Modo do card"),
-      pills(modos.map((m) => [m, m]), draft.modoAtivo, (v) => set("modoAtivo", v), "caps modes", true)));
+    h("div", { class: "pick" },
+      h("span", { class: "label" }, "Tipo de atividade"),
+      pills(TIPOS.map((t) => [t, t === "auto" ? "Auto" : NOME_TIPO[t]]), draft.tipo, (v) => set("tipo", v), "types"),
+      h("p", { class: "note" }, "Auto mostra Assistindo com um jogo aberto e Jogando nos demais casos.")),
+    tab !== 0 && modePicker(modos));
 }
 
-function cardTab() {
+function modePicker(modos) {
+  return modos.length > 0 && h("div", { class: "pick" },
+    tab !== 0 && h("span", { class: "label" }, "Modo do card"),
+    pills(modos.map((m) => [m, m]), draft.modoAtivo, (v) => set("modoAtivo", v), "caps modes", true));
+}
+
+function cardTab(modos) {
   return [
-    h("section", { class: "kit-panel" },
-      h("div", { class: "panel-sec pick" },
-        h("span", { class: "label" }, "Tipo de atividade"),
-        pills(TIPOS.map((t) => [t, t === "auto" ? "Auto" : NOME_TIPO[t]]), draft.tipo, (v) => set("tipo", v), "types"),
-        h("p", { class: "note" }, "Auto: Assistindo com um jogo aberto, senão Jogando"))),
-    h("section", { class: "kit-panel" },
-      head("Mostrar no card", "Desligado some em qualquer modo, até num texto que o cite."),
-      h("div", { class: "panel-sec toggles" }, CAMPOS.map(([key, label]) =>
+    h("section", { class: "kit-panel details" },
+      h("strong", {}, "Detalhes do card"),
+      modePicker(modos),
+      h("div", { class: "panel-sec toggles", title: "Desligar um campo oculta ele em todos os modos." }, CAMPOS.map(([key, label]) =>
         h("label", { class: "row field" }, h("span", { class: "title grow" }, label),
           toggle(draft.mostrar[key], (v) => { draft.mostrar[key] = v; touched.add(`mostrar.${key}`); }, label))))),
   ];
@@ -338,6 +344,7 @@ function projectsTab() {
 function render() {
   const root = document.getElementById("root");
   // Cada clique redesenha tudo: sem isso, um clique na lista de projetos volta a lista ao topo
+  const previewScroll = root.querySelector(".card-panel")?.scrollTop ?? 0;
   const scrollTop = root.querySelector(".scroll")?.scrollTop ?? 0;
   root.replaceChildren();
 
@@ -346,7 +353,7 @@ function render() {
   if (!view.configOk) {
     // A faixa fica, com os botões: sem ela a janela sem moldura não teria como fechar nem mover
     root.append(h("div", { class: "main", "data-tauri-drag-region": true },
-      strip("config.json"),
+      strip(),
       h("div", { class: "kit-panel broken" },
         h("span", { class: "badge" }, icon("aviso")),
         h("h2", {}, "config.json não abriu"),
@@ -357,23 +364,23 @@ function render() {
   if (!draft) loadDraft();
 
   const modos = Object.keys(view.config.modos ?? {});
-  const body = [cardTab, behaviourTab, projectsTab][tab]();
-  const [lit, dim] = TITULOS[tab];
+  const body = [cardTab, behaviourTab, projectsTab][tab](modos);
   root.append(
-    rail(),
     h("div", { class: "main", "data-tauri-drag-region": true },
-      strip(ABAS[tab]),
-      h("h1", { class: "kit-title", "data-tauri-drag-region": "deep" }, lit, " ", h("span", { class: "kit-dim" }, dim)),
+      strip(),
+      headline(),
       h("div", { class: "body" },
         cardPanel(modos),
         h("div", { class: tab === 2 ? "side" : "side scroll" }, body)),
-      // O aviso do que só se muda no arquivo fica no rodapé, com o botão do arquivo no trilho e na prévia
-      h("footer", { class: "kit-panel foot" },
+      h("footer", { class: "foot" },
+        h("button", { class: "icon-btn", id: "rail-config", title: "Abrir o config.json", "aria-label": "Abrir o config.json", onclick: openConfig }, icon("config")),
+        h("button", { class: "icon-btn", id: "rail-log", title: "Abrir o log", "aria-label": "Abrir o log", onclick: () => call("open_file", { which: "log" }).catch(() => {}) }, icon("log")),
         h("p", { class: "foot-note grow" }, "Textos dos modos, nomes de projetos e imagens ficam no config.json."),
         h("button", { class: "btn", onclick: close }, "Cancelar"),
         h("button", { class: "btn primary", onclick: save }, "Salvar"))));
   const scroll = root.querySelector(".scroll");
   if (scroll) scroll.scrollTop = scrollTop;
+  root.querySelector(".card-panel").scrollTop = previewScroll;
 }
 
 function save() {
@@ -429,6 +436,7 @@ await start((next) => {
   if (wasOk === false && view.configOk) draft = null;
   if (draft && wasOk && view.configOk && old) {
     old.replaceWith(pill());
+    document.getElementById("headline")?.replaceWith(headline());
     document.getElementById("preview")?.replaceWith(preview());
     // Projetos que o T3 mostrou agora: na aba Projetos (sem campo de texto) a lista redesenha;
     // nas outras eles só entram no rascunho e aparecem ao abrir a aba

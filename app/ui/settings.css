@@ -1,43 +1,7 @@
-/*
-  A janela de configurações (settings.html), por cima de kit.css e base.css. Estilo novo (spec
-  "Estilo novo: painéis soltos e barra de título própria", opção A do mockup): janela larga sem a
-  moldura do Windows, o trilho de ícones num painel à esquerda, a faixa de cima que arrasta a
-  janela, o título grande com parte apagada, a prévia do card num painel fixo à esquerda, as
-  opções da aba em painéis à direita e o rodapé solto. O índigo do base.css fica na aba aberta,
-  nas escolhas, no foco e no Salvar (e no Abrir config.json da tela de erro, que é a ação dela).
-  Os interruptores ligados ficam brancos; o dourado só na logo.
-  As peças são as do kit (05/12/26: .kit-panel, .kit-rail, .kit-title, .kit-stat, .kit-corner-btn,
-  .kit-seg), com as medidas dele. Aqui fica só o que o kit não dá: a grade da janela e as cores de
-  hoje onde o padrão do kit é outro (cada troca diz qual era a do kit).
-*/
-.app { display: flex; gap: 10px; height: 100%; padding: 10px; }
-/* A coluna da direita: faixa, título, conteúdo e rodapé */
+.app { display: flex; height: 100%; padding: 16px 21px; }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-/* Os painéis soltos (.kit-panel) não alargam a coluna com um texto comprido */
 .kit-panel { min-width: 0; }
-
-/* ---------- Trilho de ícones (.kit-rail num .kit-panel, como o Rail.tsx do Quackify) ---------- */
-.kit-rail { flex: none; }
-.kit-rail .logo { width: 30px; height: 30px; margin-bottom: 8px; }
-.kit-rail .tabs { display: flex; flex-direction: column; gap: 6px; }
-.kit-rail-item svg { width: 18px; height: 18px; }
-
-/* ---------- Faixa de cima: arrasta a janela (data-tauri-drag-region="deep") ---------- */
-.strip { display: flex; align-items: center; gap: 10px; height: 32px; padding-left: 6px; flex: none; }
-.crumb { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.crumb .slash { color: var(--faint); }
-.crumb b { color: var(--text); font-weight: 600; }
-
-/* ---------- Título grande com parte apagada (.kit-title) ---------- */
-/* Os 6 de lado alinham o título com o caminho da faixa; numa linha só, sem quebrar */
-.kit-title { padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
-/* A parte apagada na cor de hoje (o kit mistura 32% do texto no fundo) */
-.kit-dim { color: var(--faint); }
-
-/* ---------- Corpo: a prévia à esquerda, a aba à direita ---------- */
-/* A largura da janela (852) vem da coluna da direita: as cinco pílulas do Tipo de atividade numa
-   linha só (Assistindo escolhida é a mais larga) */
-.body { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 10px; }
+.body { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .side { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
 /* Nas abas Card e Comportamento a coluna inteira rola quando não cabe; em Projetos rola só a lista */
 .side.scroll { overflow-y: auto; }
@@ -45,9 +9,9 @@
 .side > .kit-panel { flex: none; }
 
 /* A prévia do card e o modo, em todas as abas. O botão do canto (.kit-corner-btn) se prende ao painel */
-.card-panel { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 14px; min-height: 0; }
+.card-panel { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 16px; min-height: 0; overflow-y: auto; }
 .card-panel .presence { align-items: flex-start; }
-.card-panel .presence img { width: 72px; height: 72px; }
+.card-panel .presence img { width: 55px; height: 55px; }
 /* O painel tem 300 de largura: uma linha comprida do modo (o completo) quebra em vez de perder o
    fim, e todo {campo} fica à vista para o interruptor dele mostrar o efeito */
 .card-panel .presence .ln { white-space: normal; overflow: visible; }
@@ -110,10 +74,10 @@ label.field { cursor: pointer; }
 .project .grow { transition: opacity var(--t-fast); }
 .project.gone .grow { opacity: 0.45; }
 .project.gone .title { text-decoration: line-through; text-decoration-color: var(--faint); }
-.empty { padding: 14px; color: var(--muted); font-size: 12.5px; }
+.empty { padding: 12px; color: var(--muted); font-size: 12.5px; }
 
 /* ---------- Rodapé solto (um .kit-panel com os botões em linha) ---------- */
-.foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 9px 10px; }
+.foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 0; }
 .foot-note { margin: 0 8px 0 6px; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
 /* O aviso de salvo sobe acima do rodapé, sem cobrir os botões */
 .toast { bottom: 76px; }
