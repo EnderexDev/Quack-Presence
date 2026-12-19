@@ -4,8 +4,8 @@
   moldura do Windows, o trilho de ícones num painel à esquerda, a faixa de cima que arrasta a
   janela, o título grande com parte apagada, a prévia do card num painel fixo à esquerda, as
   opções da aba em painéis à direita e o rodapé solto. O índigo do base.css fica na aba aberta,
-  nas escolhas, nos interruptores ligados, no foco e no Salvar (e no Abrir config.json da tela de
-  erro, que é a ação dela); o dourado só na logo.
+  nas escolhas, no foco e no Salvar (e no Abrir config.json da tela de erro, que é a ação dela).
+  Os interruptores ligados ficam brancos; o dourado só na logo.
   As peças são as do kit (05/12/26: .kit-panel, .kit-rail, .kit-title, .kit-stat, .kit-corner-btn,
   .kit-seg), com as medidas dele. Aqui fica só o que o kit não dá: a grade da janela e as cores de
   hoje onde o padrão do kit é outro (cada troca diz qual era a do kit).

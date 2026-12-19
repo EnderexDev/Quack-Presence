@@ -21,7 +21,7 @@
   --line: rgba(255, 255, 255, 0.08);
   --text: #f6f4ee;
   --muted: #9a978f;
-  /* O destaque índigo (direção Astra 6.3, 19/12/26): seleção, foco, interruptor ligado e a ação
+  /* O destaque índigo (direção Astra 6.3, 19/12/26): seleção, foco, o interruptor principal da bandeja e a ação
      de aplicar. O dourado fica só na marca (logo e nome). Só existe o tema escuro: o #4741CC com
      texto branco da paleta é do tema claro, que este app não tem. #17181c sobre #9698ff dá 7:1 */
   --accent: #9698ff;
@@ -155,10 +155,13 @@ html.dev .logo { background-image: url(logo-dev.svg); }
 .icon-btn.danger:not(:disabled):hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 
 /* ---------- Interruptor (toggle do Quackify, views/settings.css) ---------- */
-/* Ligado é índigo, um controle ativo; .main (o card na bandeja) é o mesmo. .off desliga. */
-.tog { position: relative; flex: none; width: 42px; height: 24px; border-radius: 12px; background: var(--accent); transition: background var(--t-fast); }
-.tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--on-accent); transform: translateX(18px); transition: transform var(--t-fast) var(--ease-out), background var(--t-fast); }
-.tog:not(.off):hover { background: var(--accent-2); }
+/* Ligado é branco; .main (o card na bandeja, o estado principal) é índigo, decisão dele em
+   19/12/26. .off desliga. */
+.tog { position: relative; flex: none; width: 42px; height: 24px; border-radius: 12px; background: var(--text); transition: background var(--t-fast); }
+.tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg); transform: translateX(18px); transition: transform var(--t-fast) var(--ease-out), background var(--t-fast); }
+.tog.main { background: var(--accent); }
+.tog.main::after { background: var(--on-accent); }
+.tog.main:not(.off):hover { background: var(--accent-2); }
 .tog.off { background: var(--surface-3); }
 .tog.off::after { transform: none; background: #ffffff; }
 
